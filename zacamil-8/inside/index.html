@@ -1412,7 +1412,7 @@ window.FL = window.FL || (() => {
       if (gen !== this.gen || this.S) return;
       if (ext !== 'webp') { this.loading = 0; return; }       // WebP only: the NNN.jpg fallbacks are never requested; without WebP the still stays
       this.size();
-      const S = this.S = FL.seq({ el: this.el, n: this.N, sd: this.base(false), hd: this.el.hasAttribute('data-hd') && this.wantHD() ? this.base(true) : null,
+      const S = this.S = FL.seq({ el: this.el, n: this.N, sd: this.base(false), hd: this.wantHD() ? this.base(true) : null,   /* every film: the sharp frame is one file, fetched when the picture rests */
         /* the season-switch film sits in a hidden layer until it plays: fetch only the frames it plays (20-50), behind the nearby films; a touch on the switch moves it to the front (FILM.arm) */
         rank: this.el.closest('#sflash') ? 5 : undefined, only: this.el.closest('#sflash') ? [17, 53] : null, focus: this.el.closest('#sflash') ? 35 : Math.max(0, Math.round(this.t * (this.N - 1))),
         on: (i, hd) => { if (S !== this.S) return; this.loaded = S.loaded; this.hdn = S.hdn; if (!hd && S.loaded === 1 && this.fired) this.fired();
@@ -1421,8 +1421,7 @@ window.FL = window.FL || (() => {
     }
     wantHD() {
       const s = this.spec, hb = this.port ? s.mh : s.dh;
-      return ext === 'webp' && !!hb && !/[?&]hd=0\b/.test(location.search) && !net.saveData && !/(^|-)2g|3g/.test(net.effectiveType || '')
-        && Math.max(this.can.width / (this.port ? 720 : 1280), this.can.height / (this.port ? 1280 : 720)) > 1.1;
+      return ext === 'webp' && !!hb && !/[?&]hd=0\b/.test(location.search) && !net.saveData && !/(^|-)2g|3g/.test(net.effectiveType || '');
     }
     drop() { if (this.S) { this.S.kill(); this.S = null; } }
     unload() { if (!this.N) return; this.drop(); this.gen++; this.frames = new Array(this.N); this.loaded = 0; this.hdn = 0; this.loading = 0; this.key = ''; this.cur = -1; this.can.classList.remove('ready'); }
@@ -1442,7 +1441,7 @@ window.FL = window.FL || (() => {
       if (this.cur !== tgt) { this.lt = ts; this.q = requestAnimationFrame((t2) => { this.q = 0; this.step(t2); }); } else this.lt = 0;
     }
     size() {
-      const W = this.el.clientWidth, H = this.el.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2, 2560 / Math.max(W, H, 1));
+      const W = this.el.clientWidth, H = this.el.clientHeight, dpr = Math.min(devicePixelRatio || 1, 3, 2560 / Math.max(W, H, 1));
       const cw = Math.max(1, Math.round(W * dpr)), ch = Math.max(1, Math.round(H * dpr));
       if (cw !== this.can.width || ch !== this.can.height) { this.can.width = cw; this.can.height = ch; this.key = ''; }
     }
