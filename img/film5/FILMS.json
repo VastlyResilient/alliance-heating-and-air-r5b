@@ -2041,6 +2041,66 @@
    "tells": "Alliance arrives at your house on a summer day.",
    "notes": "Every take drew the small wrap lines and phone number as gibberish (e.g. '305-388-8484', 'OEBIBU - BALES'); replaced in every frame. Checked at source frames 0, 8, 16, 30, 45, 60, 100, 191; the patch adds no frame-to-frame flicker (median step 10.7 vs 11.0 unpatched). Phone path drifts right to keep the logo whole at the end.",
    "flaws": "Wrap patch is from a 2.7K keyframe, slightly softer than its surroundings at native 4K near the end."
+  },
+  "cool-b": {
+   "frames": 120,
+   "folders": [
+    "cool-b-d",
+    "cool-b-m",
+    "cool-b-dh",
+    "cool-b-mh"
+   ],
+   "sizes": {
+    "d": "1280x720",
+    "m": "720x1280",
+    "dh": "1920x1080",
+    "mh": "1080x1920"
+   },
+   "stills": [
+    "cool-b-poster.jpg",
+    "cool-b-poster-m.jpg",
+    "cool-b-end.jpg",
+    "cool-b-end-m.jpg"
+   ],
+   "keyframes": [
+    "gen5/cool-b-0.jpg"
+   ],
+   "source": "media/flow/films5/cool-b-4k-plate.mp4 (take t1, Flow fd7f6273, 4K upscale with the ALLIANCE plates fixed; raw upscale is cool-b-4k.mp4)",
+   "path": [
+    [
+     0,
+     0.57
+    ],
+    [
+     30,
+     0.6
+    ],
+    [
+     64,
+     0.58
+    ],
+    [
+     119,
+     0.58
+    ]
+   ],
+   "camera": "travels (snap, do not blend)",
+   "stops": [
+    {
+     "frame": 0,
+     "what": "the grey outdoor unit by the hydrangeas on a hot July day"
+    },
+    {
+     "frame": 119,
+     "what": "close above the unit: round top grille, fan spinning, ALLIANCE plate on the front"
+    }
+   ],
+   "tells": "An outdoor unit Alliance fitted, running on a hot day.",
+   "flaws": "Made from the start frame only (Flow refused the close-up image twice with a usage limit), so the camera move is bigger and quicker than planned: it pushes right in over the top of the unit, with a hurried stretch around frames 25-35 of 120. As the camera arrives the unit's colour lightens from mid grey to a pale warm grey. Flow's upscale garbled both plates: the low-corner plate (frames 0-~25, leaves frame at the bottom) and the badge at the top of the front, which turns into the ALLIANCE plate as the camera nears. Both are now covered with the correct plate by frame-by-frame tracking; the top one fades in over frames ~10-19 and shows a faint second rim for a few frames. Fan spin reads as a soft blur; no heat shimmer is visible. On phones the plate leaves the window after about frame 40 (the window stays on the grille and fan); the end frame on desktop shows it.",
+   "webp_mb": {
+    "d": 19.5,
+    "m": 11.0
+   }
   }
  }
 }

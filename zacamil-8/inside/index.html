@@ -1135,6 +1135,10 @@ html[data-season=cool] .spane{left:auto;right:30px}
   .picture-w{aspect-ratio:auto;height:max(30svh,min(50svh,calc(100svh - var(--hdr) - 2 * min(24vw,13.5svh) * .9 - 150px)))}
 }
 @media (max-width:767px){.hfl{font-size:min(56px,8svh,14vw)}}
+/* cooling (cool-b): the fan grille fills the upper middle, so the word group sits below it */
+.ch5.wbot .chword{justify-content:flex-end;padding:var(--hdr) 24px 5vh}
+.ch5.wbot .cw{font-size:min(300px,21vw,27vh);margin:6px 0 12px}
+@media (max-width:767px){.ch5.wbot .chword{padding-bottom:4svh}.ch5.wbot .cw{font-size:min(150px,calc(84vw / var(--n) / .235),17svh)}}
 
 /* ================= inside/ round 5: What our technicians look at ================= */
 .inhead5{padding:calc(var(--hdr) + 90px) 30px 100px;background:linear-gradient(rgba(29,47,107,.055) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(29,47,107,.055) 1px,transparent 1px) 0 0/56px 56px,var(--paper)}
