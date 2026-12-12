@@ -1451,6 +1451,8 @@ window.FL = window.FL || (() => {
   return { seq, kick, live, get busy() { return act + hdAct; } };
 })();
 
+/* how far each film may mix neighbouring frames while it moves (0-9 per step; measured, round 8: neighbouring frames under 3 px apart mix fully, 6 px or more never) */
+window.MIXW = {"v2-descend-w": "88976959449393292911909379999897964939329219292292932939229291191900908009090191292934969899898999988999999999999999999", "v2-descend-s": "99999999769594383711616127462161611636126228383294943949329190080700706007070060152833847768889899999999999999999999999", "gauge2": "99942200000000000000000000000000000000000000000000246879999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999", "house-1": "99995804001000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000020525999", "house-2": "00200000000000000000000000000000000000000000000000000000000000000000000000000000000000000002071799999999999999999999999", "house-3": "98900000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000029930000000000039", "heat-b": "99999989549080050300000000000000000000000000000000000000000000000000000000000040000958999999999999999999999999999999999", "cool-a": "99999999999999999999999999999999930603000000000000000204007194180500706006060040030400508019393598999999408080080935979", "cool-b": "87600300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "special-b": "99987959218070040300505004050040200506005004030090800806003020040400507009094499999999999999999999999999999999999999999", "hp-open": "99999999999892050300000000000000000000000001040064989999999999999999999999999999999999999999999999999999999999999999999", "geo-down": "99999999978784443400305002020030200000000000000000000000000000000000000000000000000000000000002379999999755342345579999", "v2-season": "99999999999999999999999999390090969999999999999999999999999999999999999999999999999999999999999999999999999999999999999"};
 /* ================= Round 5 · Scroll films: canvas frame sequences, never <video> =================
    One small controller for every film on the page (from the skill's film-block.js, X-Treme Temp, Dec 10 2026).
    - Each .film holds a poster <img> (the film's first frame, its keyframe still, or a neutral frosted placeholder) and a <canvas>.
@@ -1475,22 +1477,34 @@ window.FL = window.FL || (() => {
      - far behind (a fling over several screens) it speeds up so it is never more than about T seconds late.
      The whole stage (film, words, shading) is driven from the paced value, so its layers stay together.
      ?pace=0 switches it off for measuring; ?pv= ?pa= ?pd= ?pt= try other values. */
+  /* Round 8 (Bobby, Dec 12 2026: "Make it 10x more smoother"). Measured on round 7: a move set off in 50-180 ms and landed in
+     75-140 ms (abrupt), so the ramps are now about 0.3 s each, and the limiter's output passes through two short smoothing stages
+     (TS seconds each) so the speed has no corners. A slow drag still follows closely (about 40 px behind at half a screen a second). */
   window.PACE = (() => {
     const q = (k, v) => { const m = location.search.match(new RegExp('[?&]' + k + '=([\\d.]+)')); return m ? +m[1] : v; };
-    const V = q('pv', 1.15), A = q('pa', 7.5), D = q('pd', 11), T = q('pt', .8);
-    return { on: !/[?&]pace=0\b/.test(location.search), V, A, D, T,
-      /* m: { pp: the value shown, pv: its speed in screens a second }, p: where the scroll is, dt: seconds, sp: the run's length in screens */
+    const V = q('pv', 1.25), A = q('pa', 4), D = q('pd', 4.5), T = q('pt', .8), TS = q('ps', .028);
+    return { on: !/[?&]pace=0\b/.test(location.search), V, A, D, T, TS,
+      /* put a stage exactly where the scroll is (off screen, first run, a jump from far away) */
+      jump(m, p) { m.pp = m.s1 = m.s2 = p; m.pv = 0; return p; },
+      /* m: { pp: the limiter's value, pv: its speed in screens a second, s1/s2: the smoothing stages }, p: where the scroll is,
+         dt: seconds, sp: the run's length in screens. Returns the value to show. */
       step(m, p, dt, sp) {
-        if (m.pp === undefined || m.pp === null) { m.pp = p; m.pv = 0; return p; }
+        if (m.pp === undefined || m.pp === null || m.s2 === undefined) return this.jump(m, p);
         const d = (p - m.pp) * sp, ad = Math.abs(d), dir = d < 0 ? -1 : 1;
-        if (ad < .0004) { m.pp = p; m.pv = 0; return p; }
-        let v = (m.pv || 0) * dir;
-        const top = Math.max(V, ad / T), vt = Math.min(top, Math.sqrt(2 * D * ad));
-        v = v < 0 ? v + 2 * D * dt : v + A * dt * (top / V);
-        if (v > vt) v = vt;
-        const s = v * dt;
-        if (s >= ad) { m.pp = p; m.pv = 0; return p; }
-        m.pv = v * dir; m.pp += dir * s / sp; return m.pp;
+        if (ad < .0004) { m.pp = p; m.pv = 0; }
+        else {
+          let v = (m.pv || 0) * dir;
+          const top = Math.max(V, ad / T), vt = Math.min(top, Math.sqrt(2 * D * ad));
+          v = v < 0 ? v + 2 * D * dt : v + A * dt * (top / V);
+          if (v > vt) v = vt;
+          const st = v * dt;
+          if (st >= ad) { m.pp = p; m.pv = 0; } else { m.pv = v * dir; m.pp += dir * st / sp; }
+        }
+        if (TS <= 0) { m.s1 = m.s2 = m.pp; return m.pp; }
+        const k = 1 - Math.exp(-dt / TS);
+        m.s1 += (m.pp - m.s1) * k; m.s2 += (m.s1 - m.s2) * k;
+        if (m.pp === p && Math.abs(m.s2 - p) * sp < .0005) { m.s1 = m.s2 = p; return p; }
+        return m.s2;
       } };
   })();
   const specEl = document.getElementById('filmSpecs');
@@ -1499,6 +1513,10 @@ window.FL = window.FL || (() => {
   /* the playhead's time constant. Touch screens: 0, the picture is exactly where the finger left it and nothing moves after the
      scroll stops (Bobby, Dec 11: "when it stops, it stops"). Wheels and trackpads keep a short 45 ms glide between notches. */
   const TAU = matchMedia('(pointer: coarse)').matches ? 0 : 45;
+  const DEC = new WeakSet();   // frames known to be decoded (see the mix in draw)
+  /* round 8: the mix of neighbouring frames is OFF by default (?mix=1 to try it). Measured: it evened the steps of the slow films, but
+     in the Safari engine it brought 50-78 ms hitches in 5 of 6 runs (0 of 3 without), and on travelling films it showed a double picture. */
+  const MIX = /[?&]mix=1\b/.test(location.search), MIX0 = 5, MIX1 = 34;   // frames a second: below MIX0 the nearest frame, above MIX1 a straight mix of the two neighbours
   const HD_FADE = 180;                               // ms: the sharp frame fades in over the motion frame at rest, so it does not read as a jump
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const portrait = () => innerHeight > innerWidth;
@@ -1569,16 +1587,22 @@ window.FL = window.FL || (() => {
     set(t, instant) { t = clamp(t); if (instant) this.snap = 1; if (t !== this.t || instant) { this.t = t; this.dirty(); } }
     dirty() { if (!this.q) this.q = requestAnimationFrame((ts) => { this.q = 0; this.step(ts); }); }
     step(ts) {
-      if (!this.N || !this.loaded) { this.lt = 0; return; }
+      if (!this.N || !this.loaded) { this.lt = 0; this.vt = 0; return; }
       const tgt = this.t * (this.N - 1);
-      if (this.cur < 0 || this.snap) { this.cur = tgt; this.snap = 0; }
+      if (this.cur < 0 || this.snap) { this.cur = tgt; this.snap = 0; this.vt = 0; }
       else {
         const dt = this.lt ? Math.min(64, ts - this.lt) : 16.7;
         if (TAU > 0) this.cur += (tgt - this.cur) * (1 - Math.exp(-dt / TAU));
         if (TAU <= 0 || Math.abs(tgt - this.cur) < .015) this.cur = tgt;
       }
+      /* the film's own speed, frames a second (lightly smoothed): while it moves, draw() mixes the two neighbouring frames */
+      if (ts === this.vt) { /* drawn twice in one refresh: keep the speed */ }
+      else if (this.vt && ts - this.vt < 120 && ts - this.vt > 4 && this.pc >= 0) this.vf = (this.vf || 0) * .4 + ((this.cur - this.pc) / ((ts - this.vt) / 1000)) * .6; else this.vf = 0;
+      if (this.vt && ts - this.vt > 4 && ts - this.vt < 60) this.rdt = this.rdt ? this.rdt * .8 + (ts - this.vt) * .2 : ts - this.vt;   /* the screen's refresh interval, ms */
+      if (ts !== this.vt && !(this.vt && ts - this.vt <= 4 && ts > this.vt)) { if (Math.abs(this.vf) < .5) this.vf = 0; this.vt = ts; this.pc = this.cur; }
       this.draw();
-      if (this.cur !== tgt) { this.lt = ts; this.q = requestAnimationFrame((t2) => { this.q = 0; this.step(t2); }); } else this.lt = 0;
+      if (this.cur !== tgt) { this.lt = ts; this.q = requestAnimationFrame((t2) => { this.q = 0; this.step(t2); }); }
+      else { this.lt = 0; if (this.vf) this.q = requestAnimationFrame((t2) => { this.q = 0; this.step(t2); }); }   /* a few more refreshes after arriving: the mix settles onto the one frame, then nothing draws */
     }
     size() {
       const W = this.el.clientWidth, H = this.el.clientHeight, dpr = Math.min(devicePixelRatio || 1, 3, 2560 / Math.max(W, H, 1));
@@ -1602,6 +1626,37 @@ window.FL = window.FL || (() => {
       const blending = !!(this.spec.locked || (bl && bl.some((r) => i00 >= r[0] && i00 + 1 <= r[1])));
       if (S) S.touch(x, blending);                       // moving: motion frames; 120 ms after it stops: the sharp frame
       const sharp = (i) => (S && S.pick(i)) || null;
+      /* Round 8: a moving film is no longer drawn as the nearest frame only. Measured on round 7: at a steady glide the picture
+         stood still on some refreshes and jumped one to five frames on others (28-160% unevenness). While the film moves, the two
+         neighbouring frames are mixed in proportion to the position, so every refresh draws a new picture and the steps are even.
+         The mix narrows as the film slows (MIX0..MIX1 frames a second) and at rest it is one frame again, so no double image stays. */
+      this.shown = blending ? x : Math.round(x);
+      if (!blending && MIX && this.vf) {
+        /* mix only while the film moves less than about 1.2 frames a refresh: there the nearest-frame picture stands still on some
+           refreshes and steps on others. Faster than about 2.2 frames a refresh a mix shows as a double image on a travelling camera
+           (seen on the house film), so there each refresh gets one clean frame, as before. */
+        const per = Math.abs(this.vf) * (this.rdt || 16.7) / 1000;
+        const mw = (window.MIXW || {})[this.name], wi = mw ? +(mw[Math.min(mw.length - 1, Math.floor(x))] || 0) / 9 : 0;   /* 0 where neighbouring frames are far apart (a double picture), 1 where nearly identical */
+        const soft = clamp((Math.abs(this.vf) - MIX0) / (MIX1 - MIX0)) * (this.spec.locked ? 1 : wi * (1 - clamp((per - 1.2) / 1)));
+        if (soft > 0) {
+          const i0 = Math.floor(x), i1 = Math.min(this.N - 1, i0 + 1), fr = clamp((x - i0 - .5) / soft + .5);
+          let A0 = this.frames[i0], B0 = this.frames[i1];
+          /* only frames Safari has already decoded: drawing one it has not costs a 50-80 ms hitch (measured). Others are decoded
+             now, off the main thread, and mixed from a refresh or two later; until then the nearest frame is drawn, as before. */
+          const ok = (im) => { if (!im) return false; if (DEC.has(im)) return true; if (!im._dq && im.decode) { im._dq = 1; im.decode().then(() => DEC.add(im), () => {}).finally(() => { im._dq = 0; }); } return false; };
+          const ready = ok(A0) & ok(B0);
+          if (ready && A0 && B0 && i1 > i0 && fr > .03 && fr < .97) {
+            /* the mix uses the light motion frames even where the sharp set is in: two full-size sharp frames a refresh cost desktop Chrome 40-57 ms hitches */
+            const k2 = A0.src + '|' + B0.src + '|' + fr.toFixed(3) + '|' + this.can.width + 'x' + this.can.height;
+            this.shown = i0 + fr; this.hk = '';
+            if (k2 === this.key) return; this.key = k2;
+            this.paint(A0, 1); this.paint(B0, fr);
+            this.frame = Math.round(x); this.draws++;
+            if (!this.can.classList.contains('ready')) this.can.classList.add('ready');
+            return;
+          }
+        }
+      }
       let ha = null, hb = null, hk = '';
       if (blending) {
         const i0 = Math.floor(x), i1 = Math.min(this.N - 1, i0 + 1); fr = x - i0;
@@ -1638,6 +1693,9 @@ window.FL = window.FL || (() => {
   [...document.querySelectorAll('.film')].forEach((el) => new Film(el));
   const listeners = [];
   window.FILM = { get: (el) => byEl.get(el), all, specs: SPECS, onSpec: (fn) => listeners.push(fn),
+    /* round 8: the page's scroll scheduler runs inside a refresh; a film it moves would otherwise wait for the NEXT refresh to draw,
+       one refresh behind its own words and shading (and behind the finger). flush() draws those films in the same refresh. */
+    flush(ts) { all.forEach((f) => { if (f.q) { cancelAnimationFrame(f.q); f.q = 0; f.step(ts || performance.now()); } }); },
     arm(f) { if (!f) return; if (!f.armed) { f.armed = true; f.load(); } else if (f.S && f.S.rank > 1) { f.S.rank = .5; FL.kick(); } } };
 
   /* films switch on by themselves: read FILMS.json; a listed film whose first frame loads replaces its still */
@@ -1756,7 +1814,7 @@ window.FL = window.FL || (() => {
       const s = io3(seg(p, .06, .24));
       setT(job, `translate(${(s * 112).toFixed(2)}%,${(s * 4).toFixed(2)}%) rotate(${(s * 5).toFixed(2)}deg)`);
       setO(job, 1 - seg(p, .18, .26));
-      const f = film(fel); if (f) f.set(OPEN * seg(p, .22, .6));
+      const f = film(fel); if (f) { const u = clamp(seg(p, .22, .6)), a = 1 / (1 - .1 / 2 - .2 / 2), e = u < .1 ? a * u * u / .2 : u <= .8 ? a * (.05 + u - .1) : Math.min(1, a * (.05 + .7 + (u - .8) - (u - .8) * (u - .8) / .4)); f.set(OPEN * e); }   /* round 8: eased into its first and last frames */
       units(sec, seg(p, .3, .58));
       const m = isMobile(), placed = list.classList.contains('placed');
       setO(copy, seg(p, .2, .28) * (placed ? 1 - seg(p, .6, .66) : 1));
@@ -1781,7 +1839,14 @@ window.FL = window.FL || (() => {
        meadow (frames 0-30) passes quickly, the ground opening (30-90) takes most of the scroll, at about half its old speed, and once
        it has opened each part is named, one at a time, every name staying on screen with a rule to its place in the picture. */
     const N = 120, KEY = [[.02, 0], [.09, 30], [.55, 90], [.6, 119]], L0 = .6, L1 = .95;
-    const toFrame = (p) => { if (p <= KEY[0][0]) return 0; for (let i = 1; i < KEY.length; i++) if (p <= KEY[i][0]) { const a = KEY[i - 1], b = KEY[i]; return a[1] + (b[1] - a[1]) * (p - a[0]) / (b[0] - a[0]); } return N - 1; };
+    const lin = (p) => { if (p <= KEY[0][0]) return 0; for (let i = 1; i < KEY.length; i++) if (p <= KEY[i][0]) { const a = KEY[i - 1], b = KEY[i]; return a[1] + (b[1] - a[1]) * (p - a[0]) / (b[0] - a[0]); } return N - 1; };
+    /* round 8: the same timing with its corners rounded. The straight-line version changed speed three- to six-fold from one
+       refresh to the next at each key point (measured: a 6.6x burst); here the speed is averaged over a moving window (twice),
+       so it swells and settles, and the film still starts on frame 0 and ends on frame 119 at the same scroll positions. */
+    const TAB = (() => { const M = 800, sl = []; for (let i = 0; i < M; i++) sl.push(lin((i + 1) / M * 1.1) - lin(i / M * 1.1));   /* keys drawn in by a tenth, so the rounded film has still finished by the time the first part is named */
+      const blur = (a, w) => a.map((_, i) => { let t = 0, c = 0; for (let j = i - w; j <= i + w; j++) { t += a[Math.min(M - 1, Math.max(0, j))]; c++; } return t / c; });
+      const b = blur(blur(sl, 22), 22), C = [0]; b.forEach((x, i) => C.push(C[i] + x)); const tot = C[M] || 1; return C.map((x) => x / tot * (N - 1)); })();
+    const toFrame = (p) => { const u = clamp(p) * (TAB.length - 1), i = Math.min(TAB.length - 2, Math.floor(u)); return TAB[i] + (TAB[i + 1] - TAB[i]) * (u - i); };
     let G = [];
     const place = () => {
       const f = film(fel), port = innerHeight > innerWidth, m = isMobile(), ns = 'http://www.w3.org/2000/svg';
@@ -1828,9 +1893,10 @@ window.FL = window.FL || (() => {
     q = 0; const now = ts || performance.now(), dt = qT ? Math.min(.05, Math.max(.001, (now - qT) / 1000)) : 1 / 60; let busy = false;
     MO.forEach((m) => {
       let p = pinP(m.sec, m.st); const r = m.sec.getBoundingClientRect();
-      if (PACED && r.bottom > 0 && r.top < innerHeight) { const tgt = p; p = PACE.step(m, tgt, dt, m.sp || 1); if (p !== tgt) busy = true; } else { m.pp = p; m.pv = 0; }
+      if (PACED && r.bottom > 0 && r.top < innerHeight) { const tgt = p; p = PACE.step(m, tgt, dt, m.sp || 1); if (p !== tgt) busy = true; } else { m.pp = m.s1 = m.s2 = p; m.pv = 0; }
       if (m.sec._p !== p) { m.sec._p = p; m.update(p); }
     });
+    if (window.FILM && FILM.flush) FILM.flush(now);   /* films draw in this same refresh, together with their words */
     qT = busy ? now : 0; if (busy) tick();
   }
   function tick() { if (!q) q = requestAnimationFrame(run); }
