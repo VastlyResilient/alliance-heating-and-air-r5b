@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- Reference substitutes (as in the library rebuild): Heathergreen -> League Gothic at wdth 75, Reckless Neue -> Newsreader; Roboto Mono is the reference's own face. -->
-<link href="https://fonts.googleapis.com/css2?family=League+Gothic:wdth@75..100&family=Newsreader:opsz,wght@6..72,400&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..600&family=League+Gothic:wdth@75..100&family=Newsreader:opsz,wght@6..72,400&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --paper:#EBE6E0; --paper2:#DFD8CF; --ink:#1D2F6B; --red:#D3001F; --gold:#B48E46; --gold-l:#D4C19D;
@@ -1140,6 +1140,75 @@ html[data-season=cool] .spane{left:auto;right:30px}
 .ch5.wbot .cw{font-size:min(300px,21vw,27vh);margin:6px 0 12px}
 @media (max-width:767px){.ch5.wbot .chword{padding-bottom:4svh}.ch5.wbot .cw{font-size:min(150px,calc(84vw / var(--n) / .235),17svh)}}
 
+
+/* ================= round 6 (Bobby's voice review of version 2, Dec 11 2026, night) ================= */
+/* ---- the house locks on each place: one snap slot per place; nothing else on the page snaps ---- */
+/* touch screens only: measured Dec 11, a mouse wheel in desktop Chrome is pulled back to the first place on every notch (68 of 70 notches went nowhere) and desktop Safari sticks after the last place; wheels and trackpads keep the free glide */
+/* Measured again with touch flicks in Chrome: under "proximity" a hard flick passed straight over a place (scroll-snap-stop was not
+   honoured), so the lock is "mandatory", the well-trodden carousel rule, with scroll-snap-stop on each place. For the rest of the page to
+   scroll freely under that rule, two invisible covers (.snapc, sized by the script) span everything above and everything below the house:
+   inside a snap area taller than the screen any position is allowed. The rule only switches on (html.snapok) once the covers are sized. */
+@media (hover:none) and (pointer:coarse){html.snapok{scroll-snap-type:y mandatory}}
+html.snapok.snapforce{scroll-snap-type:y mandatory}
+.snapc{position:absolute;left:0;width:1px;pointer-events:none;scroll-snap-align:start}
+.house5 .hslots{position:absolute;inset:0;pointer-events:none}
+.house5 .hslots i{position:absolute;left:0;width:1px;height:1px;top:calc((100% - 100vh) * var(--k) / 3);top:calc((100% - 100svh) * var(--k) / 3);scroll-snap-align:start;scroll-snap-stop:always}
+@media (max-width:767px){
+  /* phones: each run between places is 110% of a screen. Measured: with 70% runs one long thumb swipe dragged straight through a place and landed on the one after; a finger cannot drag further than one screen, so with runs longer than a screen one swipe always lands on the next place */
+  .house5{height:430vh;height:430svh}
+  /* phones: words and the job photograph together at each place (the words used to give way to the photograph) */
+  html.js .hpane .hpic{display:block;position:absolute;right:16px;top:16px;width:88px;margin:0}
+  .house5 .hstop .hpic img{aspect-ratio:4/3;height:auto;width:88px;border-radius:8px}
+  .house5 .hstop .hpic figcaption{display:none}
+  .hpane .hstop:not([data-k="intro"]) .where,.hpane .hstop:not([data-k="intro"]) h3.disp{padding-right:100px}
+  .hpane .hstop:not([data-k="intro"]) h3.disp{min-height:58px}
+}
+/* ---- how a visit goes: no glass card. The lower half of the photograph melts into its own blur; the words sit on it ---- */
+/* .vblur is one baked picture: the photograph's own blur, clear at the top, deepening to navy at the foot (build5.py own_fade) */
+.vtx{position:absolute;z-index:2;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(28px,5vw,90px);align-items:end;padding:0 clamp(24px,4.4vw,72px) clamp(26px,5.4vh,60px);color:#F6F1EA;font-family:'Archivo','Helvetica Neue',Arial,sans-serif;font-stretch:88%}
+.vtx .mono{color:rgba(246,241,234,.86)}
+.vtx h3{font-family:inherit;font-stretch:78%;font-weight:600;font-size:clamp(40px,5.6vw,92px);line-height:.96;letter-spacing:-.022em;margin:14px 0 0;text-wrap:balance}
+.vtx .vp{font-size:clamp(18px,1.5vw,23px);line-height:1.36;font-weight:400;max-width:34em;margin-top:16px;color:rgba(246,241,234,.96)}
+.vtx .vq{display:block;margin:0;padding:0 0 4px 20px;border-left:1px solid rgba(246,241,234,.5)}
+.vtx .vq>*{overflow:visible}
+.vtx .vq blockquote{font-size:clamp(16px,1.25vw,19px);line-height:1.4;font-weight:400;padding:0;font-style:normal}
+.vtx .vq figcaption{font-size:11px;padding-top:10px;color:rgba(246,241,234,.86)}
+.vtx .stars{color:#E3C98E;letter-spacing:1px;margin-right:8px}
+html.js .vtx{opacity:0;visibility:hidden}
+@media (max-width:767px){
+  .vtx{grid-template-columns:1fr;gap:16px;padding:0 20px 22px}
+  .vtx h3{font-size:min(44px,11.6vw);margin-top:10px}
+  .vtx .vp{font-size:17px;line-height:23px;margin-top:10px}
+  .vtx .vq{padding-left:14px}
+  .vtx .vq blockquote{font-size:15px;line-height:21px}
+  .vtx .vq figcaption{font-size:10px;padding-top:8px}
+}
+/* ---- chapters: the word at the top, then the claims stack one by one, each with its rule ---- */
+.chrun{height:460vh}
+.chvig,.chveil{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden}
+.chvig{background:radial-gradient(60% 46% at var(--vx,50%) var(--vy,46%),rgba(8,12,30,0) 46%,rgba(8,12,30,.5) 100%),linear-gradient(to right,rgba(8,12,30,.42),rgba(8,12,30,0) 30%,rgba(8,12,30,0) 70%,rgba(8,12,30,.42))}
+.chveil{background:linear-gradient(to bottom,rgba(var(--prgb),.3),rgba(var(--prgb),.66) 34%,rgba(var(--prgb),.7))}
+.ch5 .chword,.ch5.wtop .chword,.ch5.wbot .chword{justify-content:flex-start;padding:calc(var(--hdr) + 3.4vh) 24px 0}
+.ch5 .cw,.ch5.wtop .cw,.ch5.wbot .cw{font-size:min(230px,17vw,24vh,calc(90vw / var(--n) / .235));margin:8px 0 12px;order:0}
+.ch5 .chp,.ch5.wtop .chp,.ch5.wbot .chp{background:none;box-shadow:none;padding:0;border-radius:0;margin-top:0;order:0;font-size:min(27px,3vh);max-width:620px}
+.chlist{list-style:none;width:min(900px,100%);margin:clamp(14px,3vh,34px) auto 0;text-align:left;border-top:1px solid rgba(29,47,107,.22)}
+.chlist li{position:relative;display:grid;grid-template-columns:200px minmax(0,1fr);gap:22px;align-items:baseline;padding:min(13px,1.5vh) 0 min(14px,1.6vh)}
+html.js .chlist li{opacity:0;visibility:hidden}
+.chlist .rule{position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--c);transform:scaleX(0);transform-origin:0 50%}
+html:not(.js) .chlist .rule{transform:none}
+.chlist .mono{color:var(--c);font-weight:700;font-size:13px}
+.chlist .cl{font-size:min(25px,2.9vh);line-height:1.24;letter-spacing:-.009em;color:var(--ink)}
+@media (max-width:767px){
+  .chrun{height:420vh}
+  .ch5 .chword,.ch5.wtop .chword,.ch5.wbot .chword{padding:calc(var(--hdr) + 2svh) 20px 0}
+  .ch5 .cw,.ch5.wtop .cw,.ch5.wbot .cw{font-size:min(112px,calc(84vw / var(--n) / .235),14svh);margin:6px 0 8px}
+  .ch5 .chp,.ch5.wtop .chp,.ch5.wbot .chp{font-size:18px;line-height:23px;max-width:330px}
+  .chlist{margin-top:min(16px,2svh)}
+  .chlist li{grid-template-columns:1fr;gap:3px;padding:min(8px,1.1svh) 0 min(9px,1.2svh)}
+  .chlist .mono{font-size:10.5px;line-height:13px}
+  .chlist .cl{font-size:16px;line-height:20px}
+}
+
 /* ================= inside/ round 5: What our technicians look at ================= */
 .inhead5{padding:calc(var(--hdr) + 90px) 30px 100px;background:linear-gradient(rgba(29,47,107,.055) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(29,47,107,.055) 1px,transparent 1px) 0 0/56px 56px,var(--paper)}
 .inhead5 .back{text-decoration:none;border-bottom:1px solid currentColor}
@@ -1198,6 +1267,33 @@ html.js .hpparts .part{opacity:0;visibility:hidden}
 /* phones: the points stay on the parts, numbered by order, while the labels take turns in the pane */
 .hpdots{display:none}
 @media (min-width:768px){.geo5 .ucopy{left:auto;right:30px}}
+
+
+/* ================= round 6: the ground loop, slower and named part by part ================= */
+.unit5.geo5{height:580vh}
+.geopts{position:absolute;z-index:3;right:30px;top:calc(var(--hdr) + 24px);width:min(372px,29vw);list-style:none;padding:16px 18px 8px;border-radius:14px;background:rgba(238,234,228,.9);border:1px solid rgba(255,255,255,.7);box-shadow:0 14px 40px rgba(20,28,60,.14)}
+html.js .geopts{opacity:0;visibility:hidden}
+.geopts .ghead{padding-bottom:10px}
+.geopts .ghead .mono{display:block}
+.geopts .ghead .disp{display:block;font-size:min(46px,5.4vh);line-height:.9;margin-top:8px;color:var(--ink)}
+.geopts .gpt{padding:9px 0 10px;border-top:1px solid rgba(29,47,107,.22)}
+html.js .geopts .gpt{opacity:0;visibility:hidden;display:none}
+html.js .geopts .gpt.in{display:block}
+.geopts .gpt .mono{display:block;color:var(--ink);font-weight:700}
+.geopts .gpt .does{display:block;font-size:min(16px,1.95vh);line-height:1.3;letter-spacing:-.009em;margin-top:4px}
+#geoLines{z-index:2}
+@media (max-width:767px){
+  .unit5.geo5{height:560vh}
+  .geopts{left:12px;right:12px;width:auto;top:calc(var(--hdr) + 12px);padding:12px 14px 6px}
+  .geopts .ghead{padding-bottom:8px}
+  .geopts .ghead .disp{font-size:min(34px,4.4svh);margin-top:5px}
+  .geopts .gpt{padding:6px 0 7px}
+  .geopts .gpt .mono{font-size:10.5px;line-height:13px;opacity:.72;font-weight:400}
+  .geopts .gpt.now .mono{opacity:1;font-weight:700}
+  /* phones: every name stays stacked; the sentence of the part you have just reached is open */
+  .geopts .gpt .does{display:none;font-size:15px;line-height:20px}
+  .geopts .gpt.now .does{display:block}
+}
 </style>
 </head>
 <body class="insidep in5">
@@ -1242,8 +1338,10 @@ html.js .hpparts .part{opacity:0;visibility:hidden}
     <div class="film ufilm" data-film="geo-down" id="geoFilm"><img class="fposter" src="../../img/film5/geo-down-poster.jpg" srcset="../../img/film5/geo-down-poster-m.jpg 1200w, ../../img/film5/geo-down-poster.jpg 2560w" sizes="(orientation:portrait) 178vh, 100vw" alt="A sunlit house and meadow; the grass moves in the breeze, then the camera sinks through the lawn to two loops of pipe deep in the ground" width="2560" height="1440" loading="lazy" decoding="async"><canvas aria-hidden="true"></canvas></div>
     <div class="ucopy glass lt">
       <div class="uu on" data-u="0"><p class="mono">[ Geothermal ]</p><h2 class="disp" id="geo-h">Warmth from<br>your own ground.</h2><p class="lede">Nothing to see on the lawn. Keep scrolling and go under it.</p></div>
-      <div class="uu" data-u="1"><p class="mono">[ Under the lawn ]</p><h2 class="disp">A loop in<br>the ground.</h2><p class="lede">A few metres down the ground stays at a steady temperature all year. A loop of pipe carries that steady warmth into the house in winter and takes heat away in summer. Alliance is a ClimateMaster geothermal dealer.</p></div>
+      <div class="uu" data-u="1"><p class="mono">[ Under the lawn ]</p><h2 class="disp">A loop in<br>the ground.</h2><p class="lede">Keep scrolling: the lawn opens slowly, and each part is named as you reach it.</p></div>
     </div>
+    <svg class="hplines" id="geoLines" aria-hidden="true"></svg>
+    <ol class="geopts" id="geoPts"><li class="ghead"><span class="mono">[ Under the lawn ]</span><span class="disp">A loop in the ground</span></li><li class="gpt" data-d="0.52,0.535" data-m="0.45,0.525"><span class="mono">The lawn</span><span class="does">Once the loop is in, the lawn grows back over it. The heat pump itself sits indoors, so there is no unit outside.</span></li><li class="gpt" data-d="0.33,0.59" data-m="0.16,0.598"><span class="mono">Two pipes from the house</span><span class="does">Water goes out through one and comes back through the other. The loop is closed: nothing is taken from the ground but warmth.</span></li><li class="gpt" data-d="0.566,0.8" data-m="0.315,0.8"><span class="mono">The loop in each borehole</span><span class="does">Each pipe runs down a drilled hole and back up in one long U, so the water spends its time deep in the ground.</span></li><li class="gpt" data-d="0.8,0.87" data-m="0.6,0.885"><span class="mono">Steady ground</span><span class="does">A few metres down, the ground stays at a steady temperature all year, whatever the weather is doing above.</span></li><li class="gpt" data-d="0.582,0.7" data-m="0.34,0.7"><span class="mono">In winter</span><span class="does">The loop brings that steady warmth up to the heat pump, which raises it to heat the house.</span></li><li class="gpt" data-d="0.688,0.74" data-m="0.7,0.76"><span class="mono">In summer</span><span class="does">The same loop carries the heat of the house back down into the cooler ground.</span></li><li class="gpt" data-d="0.2,0.47"><span class="mono">Who fits it</span><span class="does">Alliance is a ClimateMaster geothermal dealer, and looks after the system once it is in.</span></li></ol>
   </div>
 </section>
 
@@ -1302,9 +1400,11 @@ window.FL = window.FL || (() => {
          came back from the cache in one burst */
       const soon = hd || S.loaded < 2 || Math.abs(i - S.focus) <= 8;
       if (ok && !S.dead) (soon && im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { if (S.dead) return;
-        if (hd) { S.hdf.set(i, im); if (!S.full) while (S.hdf.size > KEEP_HD) { const k = S.hdf.keys().next().value; S.hdf.delete(k); S.asked.delete(k); }
+        if (hd) { S.hdf.set(i, im); if (!S.full) { let guard = S.hdf.size; while (S.hdf.size > KEEP_HD + S.pin.size && guard-- > 0) { const k = S.hdf.keys().next().value; S.hdf.delete(k); if (S.pin.has(k)) S.hdf.set(k, S.pinIm.get(k)); else S.asked.delete(k); } if (S.pin.has(i)) S.pinIm.set(i, im); }
           S.hdn = S.hdf.size; if (S.full && S.hdf.size >= S.n) S.hdFull = true; }
-        else { S.frames[i] = im; S.loaded++; if (window.__flog) window.__flog.push([performance.now(), 'f', '']); }
+        else { S.frames[i] = im; S.loaded++; if (window.__flog) window.__flog.push([performance.now(), 'f', '']);
+          /* frames the page brings the visitor to rest on (locked steps): fetch their sharp twins once the motion frames are in, so the stop is sharp without a wait */
+          if (S.left <= 0 && S.hd && S.pin.size && !S.pinned) { S.pinned = true; for (const j of S.pin) if (!S.asked.has(j)) { S.asked.add(j); get(S, j, true); } } }
         if (S.on) S.on(i, hd); });
       pump(); };
     S.fly.set(im, () => { if (ctl) ctl.abort(); im.onload = im.onerror = null; fin(false); });
@@ -1331,7 +1431,7 @@ window.FL = window.FL || (() => {
   addEventListener('resize', kick);
   function seq(o) {
     const n = o.n | 0, S = { id: ++uid, el: o.el, rank: o.rank, n, sd: o.sd, hd: (slow || noHD) ? null : (o.hd || null), on: o.on, frames: new Array(n), loaded: 0, hdn: 0, hdFull: false, full: false,
-      hdf: new Map(), asked: new Set(), focus: o.focus || 0, P: order(n), HP: null, left: n, only: o.only || null, fly: new Map(), dead: false, sc: 99, still: false, tx: null, tt: 0, idle: 1, timer: 0, warm: new Set() };
+      hdf: new Map(), asked: new Set(), focus: o.focus || 0, P: order(n), HP: null, left: n, only: o.only || null, fly: new Map(), dead: false, sc: 99, still: false, tx: null, tt: 0, idle: 1, timer: 0, warm: new Set(), pin: new Set((o.pin || []).filter((j) => j >= 0 && j < n)), pinIm: new Map(), pinned: false };
     /* a film that only ever shows part of itself (the season switch plays frames 20-50) fetches only that part */
     if (S.only) { S.P = S.P.map((p) => p.filter((i) => i >= S.only[0] && i <= S.only[1])); S.left = S.P.reduce((t, p) => t + p.length, 0); }
     const rest = (i, both) => { if (!S.hd || S.dead) return; for (const j of both ? [i, i + 1] : [i]) { if (j < 0 || j >= n || S.asked.has(j)) continue; S.asked.add(j); get(S, j, true); } };
@@ -1367,7 +1467,10 @@ window.FL = window.FL || (() => {
   const specEl = document.getElementById('filmSpecs');
   const SPECS = specEl ? JSON.parse(specEl.textContent) : {};
   const IMG = (specEl && specEl.dataset.img) || '../img/';
-  const TAU = 45;                                    // ms, the playhead's time constant (was 105, which trailed by half a second)
+  /* the playhead's time constant. Touch screens: 0, the picture is exactly where the finger left it and nothing moves after the
+     scroll stops (Bobby, Dec 11: "when it stops, it stops"). Wheels and trackpads keep a short 45 ms glide between notches. */
+  const TAU = matchMedia('(pointer: coarse)').matches ? 0 : 45;
+  const HD_FADE = 180;                               // ms: the sharp frame fades in over the motion frame at rest, so it does not read as a jump
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const portrait = () => innerHeight > innerWidth;
   const net = navigator.connection || {};
@@ -1420,7 +1523,7 @@ window.FL = window.FL || (() => {
       if (gen !== this.gen || this.S) return;
       if (ext !== 'webp') { this.loading = 0; return; }       // WebP only: the NNN.jpg fallbacks are never requested; without WebP the still stays
       this.size();
-      const S = this.S = FL.seq({ el: this.el, n: this.N, sd: this.base(false), hd: this.wantHD() ? this.base(true) : null,   /* every film: the sharp frame is one file, fetched when the picture rests */
+      const S = this.S = FL.seq({ el: this.el, n: this.N, sd: this.base(false), hd: this.wantHD() ? this.base(true) : null, pin: this.pin || null,   /* pin: frames the visitor is brought to rest on (locked steps); their sharp frames are fetched ahead */   /* every film: the sharp frame is one file, fetched when the picture rests */
         /* the season-switch film sits in a hidden layer until it plays: fetch only the frames it plays (20-50), behind the nearby films; a touch on the switch moves it to the front (FILM.arm) */
         rank: this.el.closest('#sflash') ? 5 : undefined, only: this.el.closest('#sflash') ? [17, 53] : null, focus: this.el.closest('#sflash') ? 35 : Math.max(0, Math.round(this.t * (this.N - 1))),
         on: (i, hd) => { if (S !== this.S) return; this.loaded = S.loaded; this.hdn = S.hdn; if (!hd && S.loaded === 1 && this.fired) this.fired();
@@ -1442,8 +1545,8 @@ window.FL = window.FL || (() => {
       if (this.cur < 0 || this.snap) { this.cur = tgt; this.snap = 0; }
       else {
         const dt = this.lt ? Math.min(64, ts - this.lt) : 16.7;
-        this.cur += (tgt - this.cur) * (1 - Math.exp(-dt / TAU));
-        if (Math.abs(tgt - this.cur) < .015) this.cur = tgt;
+        if (TAU > 0) this.cur += (tgt - this.cur) * (1 - Math.exp(-dt / TAU));
+        if (TAU <= 0 || Math.abs(tgt - this.cur) < .015) this.cur = tgt;
       }
       this.draw();
       if (this.cur !== tgt) { this.lt = ts; this.q = requestAnimationFrame((t2) => { this.q = 0; this.step(t2); }); } else this.lt = 0;
@@ -1470,15 +1573,27 @@ window.FL = window.FL || (() => {
       const blending = !!(this.spec.locked || (bl && bl.some((r) => i00 >= r[0] && i00 + 1 <= r[1])));
       if (S) S.touch(x, blending);                       // moving: motion frames; 120 ms after it stops: the sharp frame
       const sharp = (i) => (S && S.pick(i)) || null;
+      let ha = null, hb = null, hk = '';
       if (blending) {
         const i0 = Math.floor(x), i1 = Math.min(this.N - 1, i0 + 1); fr = x - i0;
-        a = this.frames[i0] ? (sharp(i0) || this.frames[i0]) : this.nearest(Math.round(x)); b = fr > .04 && this.frames[i0] && this.frames[i1] ? (sharp(i1) || this.frames[i1]) : null;
+        a = this.frames[i0] || this.nearest(Math.round(x)); b = fr > .04 && this.frames[i0] && this.frames[i1] ? this.frames[i1] : null;
         if (!b) fr = 0;
+        if (this.frames[i0]) { ha = sharp(i0); hb = b ? sharp(i1) : null; if (ha && (!b || hb)) hk = i0 + (b ? '+' : ''); else ha = hb = null; }
         key = (a && a.src) + '|' + (b ? b.src + '|' + fr.toFixed(2) : '');
-      } else { const i = Math.round(x); a = sharp(i) || this.nearest(i); key = a && a.src; }
+      } else { const i = Math.round(x); a = this.nearest(i); ha = this.frames[i] ? sharp(i) : null; if (ha) hk = '' + i; key = a && a.src; }
       if (!a) return;
-      key += '|' + this.can.width + 'x' + this.can.height; if (key === this.key) return; this.key = key;
-      this.paint(a, 1); if (b) this.paint(b, fr);
+      /* the sharp frame: drawn straight away when the whole sharp set is in (desktop Chrome, in motion); otherwise faded in over HD_FADE */
+      let al = 0;
+      if (ha) { if (S.hdFull) al = 1; else { const now = performance.now(); if (this.hk !== hk) { this.hk = hk; this.ht = now; } al = clamp((now - this.ht) / HD_FADE); } } else this.hk = '';
+      key += '|' + al.toFixed(2) + '|' + this.can.width + 'x' + this.can.height; if (key === this.key) return; this.key = key;
+      if (al >= 1) { this.paint(ha, 1); if (b) this.paint(hb, fr); }
+      else {
+        this.paint(a, 1);
+        if (!b) { if (al > 0) this.paint(ha, al); }
+        else if (al > 0) { const y = fr * al, x2 = 1 - (1 - fr) / (1 - y); this.paint(ha, al); this.paint(b, x2); this.paint(hb, y); }   /* = (1-fr)[mix of a, ha] + fr[mix of b, hb] */
+        else this.paint(b, fr);
+      }
+      if (ha && al < 1 && !this.fq) this.fq = requestAnimationFrame(() => { this.fq = 0; this.draw(); });
       this.frame = Math.round(x); this.draws++;
       if (!this.can.classList.contains('ready')) this.can.classList.add('ready');
     }
@@ -1632,10 +1747,48 @@ window.FL = window.FL || (() => {
   /* 2. geothermal */
   (() => {
     const sec = $('#geo'); if (!sec) return;
-    const st = sec.querySelector('.ustage'), fel = $('#geoFilm');
+    const st = sec.querySelector('.ustage'), fel = $('#geoFilm'), copy = sec.querySelector('.ucopy'), list = $('#geoPts'), pts = $$('.gpt', sec), svg = $('#geoLines');
+    /* round 6 (Bobby: "it's too fast... more informative"): the section is half as long again and the film is re-timed. The still
+       meadow (frames 0-30) passes quickly, the ground opening (30-90) takes most of the scroll, at about half its old speed, and once
+       it has opened each part is named, one at a time, every name staying on screen with a rule to its place in the picture. */
+    const N = 120, KEY = [[.02, 0], [.09, 30], [.55, 90], [.6, 119]], L0 = .6, L1 = .95;
+    const toFrame = (p) => { if (p <= KEY[0][0]) return 0; for (let i = 1; i < KEY.length; i++) if (p <= KEY[i][0]) { const a = KEY[i - 1], b = KEY[i]; return a[1] + (b[1] - a[1]) * (p - a[0]) / (b[0] - a[0]); } return N - 1; };
+    let G = [];
+    const place = () => {
+      const f = film(fel), port = innerHeight > innerWidth, m = isMobile(), ns = 'http://www.w3.org/2000/svg';
+      svg.innerHTML = ''; G = [];
+      const sr = st.getBoundingClientRect();
+      pts.forEach((li) => {
+        const q = (port ? li.dataset.m : li.dataset.d), o = { li };
+        if (f && f.N && q) {
+          const xy = f.point(q.split(',').map(Number)); o.x = xy[0]; o.y = xy[1];
+          const ln = document.createElementNS(ns, 'line'), c = document.createElementNS(ns, 'circle');
+          c.setAttribute('cx', o.x); c.setAttribute('cy', o.y); c.setAttribute('r', m ? 6 : 5); ln.style.opacity = c.style.opacity = 0;
+          svg.appendChild(ln); svg.appendChild(c); o.ln = ln; o.c = c;
+        }
+        G.push(o);
+      });
+      // rules run from each label to its place: on wide screens from the label's left edge, on phones from the bottom of the list
+      const lr = list.getBoundingClientRect();
+      G.forEach((o) => { if (!o.ln) return; const r = o.li.getBoundingClientRect();
+        const x1 = m ? Math.min(Math.max(o.x, lr.left - sr.left + 18), lr.right - sr.left - 18) : r.left - sr.left, y1 = m ? lr.bottom - sr.top : r.top - sr.top + Math.min(r.height / 2, 22);
+        o.ln.setAttribute('x1', x1); o.ln.setAttribute('y1', y1); o.ln.setAttribute('x2', o.x); o.ln.setAttribute('y2', o.y); });
+      sec._p = -1;
+    };
+    sec._layout = place;
+    if (window.FILM) FILM.onSpec((n) => { if (n === 'geo-down') { place(); tick(); } });
+    let lastA = -2;
     MO.push({ sec, st, update(p) {
-      const f = film(fel); if (f) f.set(seg(p, .02, .9));
-      units(sec, seg(p, .2, .55));
+      const f = film(fel); if (f) f.set(toFrame(p) / (N - 1));
+      units(sec, seg(p, .1, .3));
+      setO(copy, 1 - seg(p, .52, .58));
+      const n = pts.length, step = (L1 - L0) / n, m = isMobile();
+      setO(list, seg(p, L0 - .03, L0));
+      const a = p < L0 ? -1 : Math.min(n - 1, Math.floor((p - L0) / step));
+      if (a !== lastA) { lastA = a; pts.forEach((li, i) => { li.classList.toggle('now', i === a); li.classList.toggle('in', i <= a); }); requestAnimationFrame(() => { place(); run(); }); }
+      G.forEach((o, i) => { const k = eo(seg(p, L0 + i * step, L0 + i * step + .035));
+        setO(o.li, k);
+        const lo = m ? (i === a ? k : 0) : k; if (o.c) o.c.style.opacity = m ? (i <= a ? (i === a ? k : .55) : 0) : k; if (o.ln) o.ln.style.opacity = lo; });
     } });
   })();
 
