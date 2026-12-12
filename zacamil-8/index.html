@@ -1532,6 +1532,34 @@ window.FL = window.FL || (() => {
      replaces its still. Until then the still shows and the section's own motion still runs.
    - Runs for everyone, Reduce Motion included: scroll is the playhead. */
 (function () {
+  /* ---- Pace (round 7, Bobby, Dec 12 2026: "make the scrolling more smoother, gradual. Not overly fast as it is now, nor overly
+     slow"). Measured cause: a pinned stage was tied to the scroll position, and a flick covers most of its distance in the first
+     third of a second, so a 120-frame camera move played at 800-1600 frames a second (a house move: 80% of it in 340 ms).
+     Every pinned stage now follows the scroll through one limiter, in screens of scroll:
+     - it never plays faster than V screens a second (a calm, steady scroll), however hard the flick;
+     - it sets off over about 0.15 s and lands softly, at a definite moment (speed falls as the square root of what is left);
+     - a slow drag is followed almost exactly (at half a screen a second it trails by about 8 px);
+     - far behind (a fling over several screens) it speeds up so it is never more than about T seconds late.
+     The whole stage (film, words, shading) is driven from the paced value, so its layers stay together.
+     ?pace=0 switches it off for measuring; ?pv= ?pa= ?pd= ?pt= try other values. */
+  window.PACE = (() => {
+    const q = (k, v) => { const m = location.search.match(new RegExp('[?&]' + k + '=([\\d.]+)')); return m ? +m[1] : v; };
+    const V = q('pv', 1.15), A = q('pa', 7.5), D = q('pd', 11), T = q('pt', .8);
+    return { on: !/[?&]pace=0\b/.test(location.search), V, A, D, T,
+      /* m: { pp: the value shown, pv: its speed in screens a second }, p: where the scroll is, dt: seconds, sp: the run's length in screens */
+      step(m, p, dt, sp) {
+        if (m.pp === undefined || m.pp === null) { m.pp = p; m.pv = 0; return p; }
+        const d = (p - m.pp) * sp, ad = Math.abs(d), dir = d < 0 ? -1 : 1;
+        if (ad < .0004) { m.pp = p; m.pv = 0; return p; }
+        let v = (m.pv || 0) * dir;
+        const top = Math.max(V, ad / T), vt = Math.min(top, Math.sqrt(2 * D * ad));
+        v = v < 0 ? v + 2 * D * dt : v + A * dt * (top / V);
+        if (v > vt) v = vt;
+        const s = v * dt;
+        if (s >= ad) { m.pp = p; m.pv = 0; return p; }
+        m.pv = v * dir; m.pp += dir * s / sp; return m.pp;
+      } };
+  })();
   const specEl = document.getElementById('filmSpecs');
   const SPECS = specEl ? JSON.parse(specEl.textContent) : {};
   const IMG = (specEl && specEl.dataset.img) || '../img/';
@@ -1763,9 +1791,9 @@ function layout() {
   heroUpdate();
 }
 let lastHero = '';
+let heroP = 0;   /* the hero's paced scroll progress, set by the scheduler below */
 function heroUpdate() {
-  const span = hero.offsetHeight - stage.offsetHeight;
-  const p = clamp(-hero.getBoundingClientRect().top / span);
+  const p = heroP;
   const key = p.toFixed(5) + '|' + I.toFixed(4); if (key === lastHero) return; lastHero = key;
   const e = ioCubic(seg(p, 0, .2));                   // the slot opens back to full screen
   const c = ioCubic(seg(I, 0, .8)) * (1 - e);          // how far into the slot the film is
@@ -1848,6 +1876,7 @@ $$('[data-rv]').forEach((el) => rio.observe(el));
    Inside a stage only 2D transforms, opacity and clip-path change. Reduce Motion changes nothing. Nothing is written unless progress changed. */
 const pinP = (sec, st) => { const span = sec.offsetHeight - st.offsetHeight; return span > 0 ? clamp(-sec.getBoundingClientRect().top / span) : 0; };
 const MO = [];
+MO.push({ sec: hero, st: stage, update(p) { heroP = p; heroUpdate(); } });
 const coverGeo = (st) => {
   const [iw, ih] = (st.dataset.dim || '2560x1440').split('x').map(Number), W = st.clientWidth, H = st.clientHeight, k = Math.max(W / iw, H / ih), dw = iw * k, dh = ih * k;
   const pos = ((isMobile() && st.dataset.mpos) || st.dataset.pos || '50 50').split(' ').map((v) => parseFloat(v) / 100);
@@ -2143,12 +2172,27 @@ function tiltUpdate() {
 })();
 
 /* one scheduler for all of the above: runs at most once a frame, only after the page scrolled or resized */
-let moQ = 0;
-function moRun() { moQ = 0; MO.forEach((m) => { const r = m.sec.getBoundingClientRect(); if (r.bottom < -innerHeight || r.top > innerHeight * 2) { if (m.p === -1) { const p = pinP(m.sec, m.st); m.p = p; m.update(p); } return; } const p = pinP(m.sec, m.st); if (m.p !== p) { m.p = p; m.update(p); } }); tiltUpdate(); driftUpdate(); lowerUpdate(); }
+let moQ = 0, moT = 0;
+const PACED = !!(window.PACE && PACE.on);
+function moRun(ts) {
+  moQ = 0; const now = ts || performance.now(), dt = moT ? Math.min(.05, Math.max(.001, (now - moT) / 1000)) : 1 / 60; let busy = false;
+  MO.forEach((m) => {
+    const r = m.sec.getBoundingClientRect();
+    if (r.bottom < -innerHeight || r.top > innerHeight * 2) { m.far = 1; if (m.p === -1) { const p = pinP(m.sec, m.st); m.p = m.pp = p; m.pv = 0; m.update(p); } return; }
+    let p = pinP(m.sec, m.st);
+    /* paced only while its stage is on screen; off screen, or arriving by a jump from far away, it is simply where the scroll is.
+       A re-layout (a film switching on, the phone's address bar resizing the page) redraws it but never makes it jump. */
+    if (PACED && !m.far && r.bottom > 0 && r.top < innerHeight) { const tgt = p; p = PACE.step(m, tgt, dt, m.sp || 1); if (p !== tgt) busy = true; } else { m.pp = p; m.pv = 0; }
+    m.far = 0;
+    if (m.p !== p) { m.p = p; m.update(p); }
+  });
+  tiltUpdate(); driftUpdate(); lowerUpdate();
+  moT = busy ? now : 0; if (busy) moTick();
+}
 function moTick() { if (!moQ) moQ = requestAnimationFrame(moRun); }
-function moLayout() { fitGlass(); MO.forEach((m) => { m.sec._layout && m.sec._layout(); m.p = -1; }); lastLow = ''; moRun(); }
+function moLayout() { fitGlass(); MO.forEach((m) => { m.sec._layout && m.sec._layout(); m.p = -1; m.sp = Math.max(.2, (m.sec.offsetHeight - m.st.offsetHeight) / Math.max(1, innerHeight)); }); lastLow = ''; moRun(); }
 
-function onScroll() { heroUpdate(); moTick(); }
+function onScroll() { moTick(); }
 addEventListener('scroll', onScroll, { passive: true });
 let rw = innerWidth; addEventListener('resize', () => { lastHero = ''; layout(); moLayout(); onScroll(); });
 if (season !== 'heat') applySeason(season);

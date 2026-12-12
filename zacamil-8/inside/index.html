@@ -1465,6 +1465,34 @@ window.FL = window.FL || (() => {
      replaces its still. Until then the still shows and the section's own motion still runs.
    - Runs for everyone, Reduce Motion included: scroll is the playhead. */
 (function () {
+  /* ---- Pace (round 7, Bobby, Dec 12 2026: "make the scrolling more smoother, gradual. Not overly fast as it is now, nor overly
+     slow"). Measured cause: a pinned stage was tied to the scroll position, and a flick covers most of its distance in the first
+     third of a second, so a 120-frame camera move played at 800-1600 frames a second (a house move: 80% of it in 340 ms).
+     Every pinned stage now follows the scroll through one limiter, in screens of scroll:
+     - it never plays faster than V screens a second (a calm, steady scroll), however hard the flick;
+     - it sets off over about 0.15 s and lands softly, at a definite moment (speed falls as the square root of what is left);
+     - a slow drag is followed almost exactly (at half a screen a second it trails by about 8 px);
+     - far behind (a fling over several screens) it speeds up so it is never more than about T seconds late.
+     The whole stage (film, words, shading) is driven from the paced value, so its layers stay together.
+     ?pace=0 switches it off for measuring; ?pv= ?pa= ?pd= ?pt= try other values. */
+  window.PACE = (() => {
+    const q = (k, v) => { const m = location.search.match(new RegExp('[?&]' + k + '=([\\d.]+)')); return m ? +m[1] : v; };
+    const V = q('pv', 1.15), A = q('pa', 7.5), D = q('pd', 11), T = q('pt', .8);
+    return { on: !/[?&]pace=0\b/.test(location.search), V, A, D, T,
+      /* m: { pp: the value shown, pv: its speed in screens a second }, p: where the scroll is, dt: seconds, sp: the run's length in screens */
+      step(m, p, dt, sp) {
+        if (m.pp === undefined || m.pp === null) { m.pp = p; m.pv = 0; return p; }
+        const d = (p - m.pp) * sp, ad = Math.abs(d), dir = d < 0 ? -1 : 1;
+        if (ad < .0004) { m.pp = p; m.pv = 0; return p; }
+        let v = (m.pv || 0) * dir;
+        const top = Math.max(V, ad / T), vt = Math.min(top, Math.sqrt(2 * D * ad));
+        v = v < 0 ? v + 2 * D * dt : v + A * dt * (top / V);
+        if (v > vt) v = vt;
+        const s = v * dt;
+        if (s >= ad) { m.pp = p; m.pv = 0; return p; }
+        m.pv = v * dir; m.pp += dir * s / sp; return m.pp;
+      } };
+  })();
   const specEl = document.getElementById('filmSpecs');
   const SPECS = specEl ? JSON.parse(specEl.textContent) : {};
   const IMG = (specEl && specEl.dataset.img) || '../img/';
@@ -1793,10 +1821,20 @@ window.FL = window.FL || (() => {
     } });
   })();
 
-  let q = 0;
-  function run() { q = 0; MO.forEach((m) => { const p = pinP(m.sec, m.st); if (m.sec._p !== p) { m.sec._p = p; m.update(p); } }); }
+  /* round 7: every stage follows the scroll through the page's pace limiter (PACE, in film.js): gradual, never rushed by a flick */
+  let q = 0, qT = 0;
+  const PACED = !!(window.PACE && PACE.on);
+  function run(ts) {
+    q = 0; const now = ts || performance.now(), dt = qT ? Math.min(.05, Math.max(.001, (now - qT) / 1000)) : 1 / 60; let busy = false;
+    MO.forEach((m) => {
+      let p = pinP(m.sec, m.st); const r = m.sec.getBoundingClientRect();
+      if (PACED && r.bottom > 0 && r.top < innerHeight) { const tgt = p; p = PACE.step(m, tgt, dt, m.sp || 1); if (p !== tgt) busy = true; } else { m.pp = p; m.pv = 0; }
+      if (m.sec._p !== p) { m.sec._p = p; m.update(p); }
+    });
+    qT = busy ? now : 0; if (busy) tick();
+  }
   function tick() { if (!q) q = requestAnimationFrame(run); }
-  function layout() { MO.forEach((m) => { m.sec._layout && m.sec._layout(); m.sec._p = -1; }); run(); }
+  function layout() { MO.forEach((m) => { m.sec._layout && m.sec._layout(); m.sec._p = -1; m.sp = Math.max(.2, (m.sec.offsetHeight - m.st.offsetHeight) / Math.max(1, innerHeight)); }); run(); }
   addEventListener('scroll', tick, { passive: true });
   addEventListener('resize', layout);
   if (window.FILM) FILM.all.forEach((f) => { f.fired = layout; });
