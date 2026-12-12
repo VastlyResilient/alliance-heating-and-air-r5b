@@ -1208,6 +1208,10 @@ html:not(.js) .chlist .rule{transform:none}
   .chlist .mono{font-size:10.5px;line-height:13px}
   .chlist .cl{font-size:16px;line-height:20px}
 }
+
+/* round 9: the house's own slots are replaced by the page-wide points (LOCK in film.js) */
+.house5 .hslots i{scroll-snap-align:none;scroll-snap-stop:normal}
+.coast{height:380vh}
 </style>
 </head>
 <body>
@@ -1549,7 +1553,8 @@ window.MIXW = {"v2-descend-w": "889769594493932929119093799998979649393292192922
      (TS seconds each) so the speed has no corners. A slow drag still follows closely (about 40 px behind at half a screen a second). */
   window.PACE = (() => {
     const q = (k, v) => { const m = location.search.match(new RegExp('[?&]' + k + '=([\\d.]+)')); return m ? +m[1] : v; };
-    const V = q('pv', 1.25), A = q('pa', 4), D = q('pd', 4.5), T = q('pt', .8), TS = q('ps', .028);
+    /* round 9 (Bobby: "a swift push, then comes at a slow lock"): quick to set off (A), long soft landing (D) */
+    const V = q('pv', 1.5), A = q('pa', 9), D = q('pd', 2.8), T = q('pt', .9), TS = q('ps', .03);
     return { on: !/[?&]pace=0\b/.test(location.search), V, A, D, T, TS,
       /* put a stage exactly where the scroll is (off screen, first run, a jump from far away) */
       jump(m, p) { m.pp = m.s1 = m.s2 = p; m.pv = 0; return p; },
@@ -1557,6 +1562,7 @@ window.MIXW = {"v2-descend-w": "889769594493932929119093799998979649393292192922
          dt: seconds, sp: the run's length in screens. Returns the value to show. */
       step(m, p, dt, sp) {
         if (m.pp === undefined || m.pp === null || m.s2 === undefined) return this.jump(m, p);
+        if (window.LOCKANIM) return this.jump(m, p);   /* a point-to-point step is already eased: the stage follows it exactly */
         const d = (p - m.pp) * sp, ad = Math.abs(d), dir = d < 0 ? -1 : 1;
         if (ad < .0004) { m.pp = p; m.pv = 0; }
         else {
@@ -1574,6 +1580,76 @@ window.MIXW = {"v2-descend-w": "889769594493932929119093799998979649393292192922
         return m.s2;
       } };
   })();
+  /* ---- Round 9: points (Bobby, Dec 12 2026: "Each interactive scroll should feel like a swift push, then comes at a slow lock, then
+     pushes again to the next ... and locks per point"; "every important part ... that has text ... needs to be read"; "not uncontrolled
+     and zooming past sections"). Every pinned stage with words names the points (fractions of its run) where its words are fully in.
+     - Touch screens: one snap point per point (scroll-snap-stop: always, mandatory on html), so a flick lands on the next point and
+       can never pass one; invisible covers make everything between stages free scrolling (a snap area taller than the screen allows
+       any position inside it).
+     - Mouse wheels and trackpads: a wheel gesture inside a stage, or one that would cross a point, becomes one eased step to the next
+       point (quick to set off, slow to settle); the rest of that gesture, its inertia included, is absorbed. Elsewhere the wheel is
+       untouched. Keyboard and scrollbar stay free.
+     ?snap=0 switches all of it off; ?snap=1 forces the phone lock on a desktop for testing. */
+  window.LOCK = (list) => {
+    if (/[?&]snap=0\b/.test(location.search)) return;
+    const H = document.documentElement, mk = (cls, stop) => { const e = document.createElement('i'); e.className = cls; e.setAttribute('aria-hidden', 'true');
+      e.style.cssText = 'position:absolute;left:0;width:1px;height:1px;pointer-events:none;scroll-snap-align:start' + (stop ? ';scroll-snap-stop:always' : ''); document.body.appendChild(e); return e; };
+    let P = [], R = [], pool = [], cov = [], last = '';
+    const fit = () => {
+      const vh = innerHeight, max = Math.max(0, H.scrollHeight - vh); const pts = [], rng = [];
+      list.forEach(([sel, stSel, ps]) => { const sec = document.querySelector(sel); if (!sec) return; const st = sec.querySelector(stSel); if (!st) return;
+        const top = sec.getBoundingClientRect().top + scrollY, span = sec.offsetHeight - st.offsetHeight; if (span <= 0) return;
+        const ys = ps.map((p) => Math.round(top + p * span)).filter((y) => y <= max); if (!ys.length) return;
+        ys.forEach((y) => pts.push(y)); rng.push([ys[0], ys[ys.length - 1]]); });
+      pts.sort((a, b) => a - b); rng.sort((a, b) => a[0] - b[0]);
+      const key = pts.join() + '|' + max + '|' + vh; if (key === last) return; last = key; P = pts; R = rng;
+      while (pool.length < P.length) pool.push(mk('snapp', true));
+      pool.forEach((e, i) => { if (i < P.length) { e.style.display = ''; e.style.top = P[i] + 'px'; } else e.style.display = 'none'; });
+      const gaps = []; let from = 0; R.forEach(([a, b]) => { if (a - from > 2) gaps.push([from, a]); from = b; }); if (max - from > 2) gaps.push([from, max]);
+      while (cov.length < gaps.length) cov.push(mk('snapc', false));
+      cov.forEach((e, i) => { if (i < gaps.length) { e.style.display = ''; e.style.top = gaps[i][0] + 'px'; e.style.height = (gaps[i][1] - gaps[i][0] + vh) + 'px'; } else e.style.display = 'none'; });
+      H.classList.toggle('snapok', P.length > 0);
+    };
+    if (/[?&]snap=1\b/.test(location.search)) H.classList.add('snapforce');
+    fit(); addEventListener('load', fit); addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit);
+    if (window.ResizeObserver) { const ro = new ResizeObserver(fit); ro.observe(document.body); }
+    setTimeout(fit, 1500);
+    /* the eased glide used by both: quick to set off, long slow settle (a smoothstep-shaped start blended into a quartic ease-out) */
+    let anim = 0, quietTill = 0;
+    const go = (to, short) => { const y0 = scrollY, d = to - y0, vh = innerHeight, dur = short ? Math.min(900, Math.max(520, 420 + Math.abs(d) / vh * 600)) : Math.min(1400, Math.max(850, 750 + Math.abs(d) / vh * 300)), t0 = performance.now();
+      const ez = (t) => { const o = 1 - Math.pow(1 - t, 4), i = t * t * (3 - 2 * t); return o * .78 + i * .22; };
+      const snapOn = H.classList.contains('snapok'); if (snapOn) H.classList.remove('snapok');   // programmatic steps would be re-snapped mid-way under mandatory snap
+      window.LOCKANIM = 1; cancelAnimationFrame(anim);
+      const stepf = (now) => { const t = Math.min(1, (now - t0) / dur); scrollTo(0, Math.round((y0 + d * ez(t)) * 2) / 2); if (t < 1) anim = requestAnimationFrame(stepf); else { anim = 0; window.LOCKANIM = 0; if (snapOn) H.classList.add('snapok'); dispatchEvent(new Event('scroll')); } };
+      anim = requestAnimationFrame(stepf); };
+    /* touch: the browser keeps a flick from passing a point, but nothing stops a long drag while the finger is down. If a swipe ended
+       beyond a point it passed, the page glides back to that point (measured: up to 5 of 23 points passed on a walk back up). */
+    if (matchMedia('(pointer: coarse)').matches) {
+      let ty = null, tt = 0, wait = 0;
+      addEventListener('touchstart', () => { if (anim) { cancelAnimationFrame(anim); anim = 0; window.LOCKANIM = 0; H.classList.add('snapok'); } ty = scrollY; clearTimeout(wait); }, { passive: true });
+      const check = () => { if (ty === null || anim) return; const y = scrollY, a = ty; ty = null;
+        const crossed = (y > a ? P.filter((q) => q > a + 2 && q < y - 2) : P.filter((q) => q < a - 2 && q > y + 2).reverse());
+        if (crossed.length) go(crossed[0], true); };
+      const later = () => { clearTimeout(wait); wait = setTimeout(check, 140); };
+      addEventListener('touchend', () => { tt = performance.now(); later(); }, { passive: true });
+      addEventListener('scroll', () => { if (ty !== null && tt) later(); }, { passive: true });
+      return { fit };
+    }
+    /* wheel steps (mouse and trackpad screens only) */
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return { fit };
+    const inR = (y, dir) => R.some(([a, b]) => (dir > 0 ? y >= a - 2 && y < b - 2 : y > a + 2 && y <= b + 2));
+    addEventListener('wheel', (e) => {
+      if (e.ctrlKey || !P.length || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+      const now = performance.now(), dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+      if (anim || now < quietTill) { e.preventDefault(); quietTill = now + 180; return; }   // the rest of this gesture (and its inertia) is absorbed
+      if (Math.abs(dy) < 1) return;
+      const dir = dy > 0 ? 1 : -1, y = scrollY;
+      const np = dir > 0 ? P.find((p) => p > y + 2) : [...P].reverse().find((p) => p < y - 2);
+      if (np === undefined) return;
+      if (inR(y, dir) || Math.abs(np - y) <= Math.abs(dy) + 4) { e.preventDefault(); quietTill = now + 180; go(np); }
+    }, { passive: false });
+    return { fit };
+  };
   const specEl = document.getElementById('filmSpecs');
   const SPECS = specEl ? JSON.parse(specEl.textContent) : {};
   const IMG = (specEl && specEl.dataset.img) || '../img/';
@@ -2265,23 +2341,16 @@ addEventListener('scroll', onScroll, { passive: true });
 let rw = innerWidth; addEventListener('resize', () => { lastHero = ''; layout(); moLayout(); onScroll(); });
 if (season !== 'heat') applySeason(season);
 layout(); moLayout(); onScroll();
-/* the house lock (touch screens): two invisible covers make every position above and below the house a legal resting place, so
-   only the four places in the house catch the scroll. ?snap=1 forces the lock on for testing with a wheel. */
-(() => {
-  const h = $('#house'), ft = document.querySelector('footer'), mn = document.querySelector('main'); if (!h || !mn) return;
-  const a = document.createElement('i'), b = document.createElement('i'); a.className = b.className = 'snapc'; a.setAttribute('aria-hidden', 'true'); b.setAttribute('aria-hidden', 'true'); document.body.append(a, b);
-  let last = '';
-  const fit = () => {
-    const top = Math.round(h.getBoundingClientRect().top + scrollY), bot = top + h.offsetHeight;
-    const end = Math.round(Math.max(mn.getBoundingClientRect().bottom, ft ? ft.getBoundingClientRect().bottom : 0) + scrollY);
-    const key = top + '|' + bot + '|' + end; if (key === last) return; last = key;
-    a.style.top = '0px'; a.style.height = Math.max(0, top) + 'px'; b.style.top = bot + 'px'; b.style.height = Math.max(0, end - bot) + 'px';
-    document.documentElement.classList.toggle('snapok', top > 0 && end > bot && !/[?&]snap=0\b/.test(location.search));   /* ?snap=0: lock off, for measuring */
-  };
-  if (/[?&]snap=1\b/.test(location.search)) document.documentElement.classList.add('snapforce');
-  fit(); addEventListener('load', fit); addEventListener('resize', fit); if (document.fonts) document.fonts.ready.then(fit);
-  if (window.ResizeObserver) { const ro = new ResizeObserver(fit); ro.observe(mn); if (ft) ro.observe(ft); }
-})();
+/* round 9: every stage with words locks on the points where they are fully in (LOCK, in film.js) */
+if (window.LOCK) LOCK([
+  ['#top', '.stage', [0, .84]],                          // the opening, then "From our door in Bridgeport to yours."
+  ['#why', '.wstage', [0, .25, .5, .75, 1]],             // each of the five reasons, needle a fifth further each time
+  ['#team', '.tstage', [.72]],                           // the team photograph with Michael R.'s words
+  ['#house', '.hstage', [0, 1 / 3, 2 / 3, 1]],           // the whole house, the boiler, the wall unit, the outdoor unit
+  ['#how', '.vstage', [0, .5, 1]],                        // the three steps of a visit
+  ['#heating .chrun', '.chstage', [.58, 1]], ['#cooling .chrun', '.chstage', [.58, 1]], ['#specialty .chrun', '.chstage', [.58, 1]],   // the word with its first claim, then all five claims
+  ['#area', '.mstage', [.62, 1]],                         // the towns with the first review, then the second
+]);
 if (window.FILM) { FILM.all.forEach((f) => { f.fired = () => { lastHero = ''; layout(); moLayout(); onScroll(); }; }); FILM.onSpec(() => { lastHero = ''; layout(); moLayout(); onScroll(); }); }
 const hp = heroEl && heroEl.querySelector('.fposter'); if (hp) hp.addEventListener('load', () => { lastHero = ''; layout(); });
 if (document.fonts) document.fonts.ready.then(() => { lastHero = ''; layout(); moLayout(); onScroll(); });
