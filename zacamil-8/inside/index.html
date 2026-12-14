@@ -1212,6 +1212,18 @@ html:not(.js) .chlist .rule{transform:none}
 /* round 9: the house's own slots are replaced by the page-wide points (LOCK in film.js) */
 .house5 .hslots i{scroll-snap-align:none;scroll-snap-stop:normal}
 .coast{height:380vh}
+/* round 10: the browser's own dark scroll bar is hidden; a short hairline rail on the right edge shows where you are instead.
+   It appears while the page moves and fades away at rest (a transition on a class, nothing loops). */
+html{scrollbar-width:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
+.srail{position:fixed;right:4px;top:50%;width:2px;height:96px;margin-top:-48px;border-radius:2px;background:rgba(30,42,94,.08);z-index:60;pointer-events:none;opacity:0;transition:opacity .5s ease}
+.srail.on{opacity:1;transition-duration:.18s}
+.srail b{position:absolute;left:0;top:0;width:2px;height:22px;border-radius:2px;background:rgba(30,42,94,.38);box-shadow:0 0 0 .5px rgba(255,255,255,.35);will-change:transform}
+@supports (animation-timeline: scroll()){
+  .srail b{animation:srail linear both;animation-timeline:scroll(root block)}
+  @keyframes srail{from{transform:translateY(0)}to{transform:translateY(74px)}}
+}
+@media (max-width:767px){.srail{right:3px;height:80px;margin-top:-40px}@supports (animation-timeline: scroll()){@keyframes srail{from{transform:translateY(0)}to{transform:translateY(58px)}}}}
 
 /* ================= inside/ round 5: What our technicians look at ================= */
 .inhead5{padding:calc(var(--hdr) + 90px) 30px 100px;background:linear-gradient(rgba(29,47,107,.055) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(29,47,107,.055) 1px,transparent 1px) 0 0/56px 56px,var(--paper)}
@@ -1523,17 +1535,29 @@ window.MIXW = {"v2-descend-w": "889769594493932929119093799998979649393292192922
        point (quick to set off, slow to settle); the rest of that gesture, its inertia included, is absorbed. Elsewhere the wheel is
        untouched. Keyboard and scrollbar stay free.
      ?snap=0 switches all of it off; ?snap=1 forces the phone lock on a desktop for testing. */
+  /* round 10: the slim scroll rail (see .srail in r5.css). Where CSS scroll timelines exist the thumb is moved by the browser itself;
+     elsewhere it is placed once per refresh while the page moves. The rail only fades in on scroll and out 900 ms after. */
+  (() => {
+    const r = document.createElement('div'); r.className = 'srail'; r.setAttribute('aria-hidden', 'true'); const b = document.createElement('b'); r.appendChild(b);
+    const add = () => document.body.appendChild(r); document.body ? add() : addEventListener('DOMContentLoaded', add);
+    const css = window.CSS && CSS.supports && CSS.supports('animation-timeline: scroll()');
+    let t = 0, q = 0;
+    const place = () => { q = 0; const H = document.documentElement, max = Math.max(1, H.scrollHeight - innerHeight), room = r.clientHeight - b.clientHeight;
+      b.style.transform = 'translateY(' + (Math.min(1, Math.max(0, scrollY / max)) * room).toFixed(1) + 'px)'; };
+    addEventListener('scroll', () => { if (!r.classList.contains('on')) r.classList.add('on'); clearTimeout(t); t = setTimeout(() => r.classList.remove('on'), 900);
+      if (!css && !q) q = requestAnimationFrame(place); }, { passive: true });
+  })();
   window.LOCK = (list) => {
     if (/[?&]snap=0\b/.test(location.search)) return;
     const H = document.documentElement, mk = (cls, stop) => { const e = document.createElement('i'); e.className = cls; e.setAttribute('aria-hidden', 'true');
       e.style.cssText = 'position:absolute;left:0;width:1px;height:1px;pointer-events:none;scroll-snap-align:start' + (stop ? ';scroll-snap-stop:always' : ''); document.body.appendChild(e); return e; };
-    let P = [], R = [], pool = [], cov = [], last = '';
+    let P = [], R = [], pool = [], cov = [], last = '', SLOW = {};
     const fit = () => {
       const vh = innerHeight, max = Math.max(0, H.scrollHeight - vh); const pts = [], rng = [];
-      list.forEach(([sel, stSel, ps]) => { const sec = document.querySelector(sel); if (!sec) return; const st = sec.querySelector(stSel); if (!st) return;
+      list.forEach(([sel, stSel, ps, slow]) => { const sec = document.querySelector(sel); if (!sec) return; const st = sec.querySelector(stSel); if (!st) return;
         const top = sec.getBoundingClientRect().top + scrollY, span = sec.offsetHeight - st.offsetHeight; if (span <= 0) return;
         const ys = ps.map((p) => Math.round(top + p * span)).filter((y) => y <= max); if (!ys.length) return;
-        ys.forEach((y) => pts.push(y)); rng.push([ys[0], ys[ys.length - 1]]); });
+        ys.forEach((y) => { pts.push(y); SLOW[y] = slow || 1; }); rng.push([ys[0], ys[ys.length - 1]]); });
       pts.sort((a, b) => a - b); rng.sort((a, b) => a[0] - b[0]);
       const key = pts.join() + '|' + max + '|' + vh; if (key === last) return; last = key; P = pts; R = rng;
       while (pool.length < P.length) pool.push(mk('snapp', true));
@@ -1549,23 +1573,45 @@ window.MIXW = {"v2-descend-w": "889769594493932929119093799998979649393292192922
     setTimeout(fit, 1500);
     /* the eased glide used by both: quick to set off, long slow settle (a smoothstep-shaped start blended into a quartic ease-out) */
     let anim = 0, quietTill = 0;
-    const go = (to, short) => { const y0 = scrollY, d = to - y0, vh = innerHeight, dur = short ? Math.min(900, Math.max(520, 420 + Math.abs(d) / vh * 600)) : Math.min(1400, Math.max(850, 750 + Math.abs(d) / vh * 300)), t0 = performance.now();
+    const go = (to, short, touch) => { const y0 = scrollY, d = to - y0, vh = innerHeight, k = SLOW[to] || 1,
+        dur = touch ? Math.min(1900, Math.max(1150, 900 + Math.abs(d) / vh * 480)) * k : short ? Math.min(900, Math.max(520, 420 + Math.abs(d) / vh * 600)) : Math.min(1400, Math.max(850, 750 + Math.abs(d) / vh * 300)) * k, t0 = performance.now();
       const ez = (t) => { const o = 1 - Math.pow(1 - t, 4), i = t * t * (3 - 2 * t); return o * .78 + i * .22; };
       const snapOn = H.classList.contains('snapok'); if (snapOn) H.classList.remove('snapok');   // programmatic steps would be re-snapped mid-way under mandatory snap
       window.LOCKANIM = 1; cancelAnimationFrame(anim);
       const stepf = (now) => { const t = Math.min(1, (now - t0) / dur); scrollTo(0, Math.round((y0 + d * ez(t)) * 2) / 2); if (t < 1) anim = requestAnimationFrame(stepf); else { anim = 0; window.LOCKANIM = 0; if (snapOn) H.classList.add('snapok'); dispatchEvent(new Event('scroll')); } };
       anim = requestAnimationFrame(stepf); };
-    /* touch: the browser keeps a flick from passing a point, but nothing stops a long drag while the finger is down. If a swipe ended
-       beyond a point it passed, the page glides back to that point (measured: up to 5 of 23 points passed on a walk back up). */
+    /* touch (round 10). Bobby on his iPhone: the house "moved very fast", it should "pause at each part, but still have a responsive
+       scroll". Inside a stage the page no longer scrolls under the finger at all: a swipe sets off one eased step to the next point
+       at once (responsive), the step takes ~1.2-1.9 s with a slow settle (it pauses), and the rest of that swipe is absorbed. At the
+       first point going up and the last point going down the page scrolls natively again, so nobody is trapped. Outside the stages
+       nothing changes. Backstops for a native fling that runs into a stage: mandatory snap points, the glide back to a point a swipe
+       passed, and when the page comes to rest between two points of a stage it settles on the nearer one. */
     if (matchMedia('(pointer: coarse)').matches) {
-      let ty = null, tt = 0, wait = 0;
-      addEventListener('touchstart', () => { if (anim) { cancelAnimationFrame(anim); anim = 0; window.LOCKANIM = 0; H.classList.add('snapok'); } ty = scrollY; clearTimeout(wait); }, { passive: true });
+      let ty = null, tt = 0, wait = 0, sx = 0, sy = 0, own = 0, fired = 0, rest = 0, down = 0;
+      const stepTo = (y, dir) => { const np = dir > 0 ? P.find((p) => p > y + 2) : [...P].reverse().find((p) => p < y - 2); if (np === undefined) return null;
+        const r = R.find(([a, b]) => np >= a - 2 && np <= b + 2 && y >= a - 2 && y <= b + 2); return r ? np : null; };   // only a step that stays inside one stage
+      addEventListener('touchstart', (e) => { down = 1; clearTimeout(rest);
+        if (e.touches.length !== 1) { own = 0; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; fired = 0;
+        own = anim ? 1 : 0; ty = scrollY; clearTimeout(wait); }, { passive: true });
+      addEventListener('touchmove', (e) => {
+        if (e.touches.length !== 1 || !P.length) return;
+        const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+        if (own) { if (e.cancelable) e.preventDefault(); }
+        if (fired || Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx)) return;
+        const dir = dy < 0 ? 1 : -1, np = anim ? null : stepTo(scrollY, dir);
+        if (np === null) { fired = 1; return; }   /* decided once per swipe: a swipe that starts outside a stage stays native (snap and the glide back catch it) */
+        own = 1; fired = 1; if (e.cancelable) e.preventDefault(); ty = null; go(np, false, true);
+      }, { passive: false });
       const check = () => { if (ty === null || anim) return; const y = scrollY, a = ty; ty = null;
         const crossed = (y > a ? P.filter((q) => q > a + 2 && q < y - 2) : P.filter((q) => q < a - 2 && q > y + 2).reverse());
         if (crossed.length) go(crossed[0], true); };
+      const settle = () => { if (anim || down) return; const y = scrollY; if (P.some((p) => Math.abs(p - y) <= 3)) return;
+        const r = R.find(([a, b]) => y > a + 3 && y < b - 3); if (!r) return;
+        const near = P.filter((p) => p >= r[0] - 2 && p <= r[1] + 2).reduce((m, p) => (Math.abs(p - y) < Math.abs(m - y) ? p : m)); go(near, true); };
       const later = () => { clearTimeout(wait); wait = setTimeout(check, 140); };
-      addEventListener('touchend', () => { tt = performance.now(); later(); }, { passive: true });
-      addEventListener('scroll', () => { if (ty !== null && tt) later(); }, { passive: true });
+      addEventListener('touchend', (e) => { if (e.touches.length) return; down = 0; tt = performance.now(); if (own) { own = 0; return; } later(); }, { passive: true });
+      addEventListener('touchcancel', () => { down = 0; own = 0; }, { passive: true });
+      addEventListener('scroll', () => { if (anim) return; if (ty !== null && tt) later(); clearTimeout(rest); rest = setTimeout(settle, 220); }, { passive: true });
       return { fit };
     }
     /* wheel steps (mouse and trackpad screens only) */
