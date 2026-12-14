@@ -1500,6 +1500,7 @@ window.MIXW = {"v2-descend-w": "889769594493932929119093799998979649393292192922
     const q = (k, v) => { const m = location.search.match(new RegExp('[?&]' + k + '=([\\d.]+)')); return m ? +m[1] : v; };
     /* round 9 (Bobby: "a swift push, then comes at a slow lock"): quick to set off (A), long soft landing (D) */
     const V = q('pv', 1.5), A = q('pa', 9), D = q('pd', 2.8), T = q('pt', .9), TS = q('ps', .03);
+    const CH = !/[?&]scroll=r10\b/.test(location.search);   /* ?scroll=r10 brings back round 10's limiter and points for comparison */
     return { on: !/[?&]pace=0\b/.test(location.search), V, A, D, T, TS,
       /* put a stage exactly where the scroll is (off screen, first run, a jump from far away) */
       jump(m, p) { m.pp = m.s1 = m.s2 = p; m.pv = 0; return p; },
@@ -1508,6 +1509,18 @@ window.MIXW = {"v2-descend-w": "889769594493932929119093799998979649393292192922
       step(m, p, dt, sp) {
         if (m.pp === undefined || m.pp === null || m.s2 === undefined) return this.jump(m, p);
         if (window.LOCKANIM) return this.jump(m, p);   /* a point-to-point step is already eased: the stage follows it exactly */
+        if (CH) {
+          /* round 11 (Bobby, Dec 13: "Copy climate control scrolling settings"): Climate Home Solutions' pace, the one he picked there.
+             A critically damped spring (om 9) on the scroll, never faster than 1.2 screens a second (m.w > 1 slows a stage, as Climate's
+             landing unit), never more than 1.4 s behind; it sets off within ~0.15 s and settles softly. */
+          const d = (p - m.pp) * sp, om = 9;
+          if (Math.abs(d) < .0006 && Math.abs(m.pv || 0) < .01) { m.pp = m.s1 = m.s2 = p; m.pv = 0; return p; }
+          const vmax = Math.max(1.2 / (m.w || 1), Math.abs(d) / 1.4);
+          let v = (m.pv || 0) + (om * om * d - 2 * om * (m.pv || 0)) * dt; v = Math.max(-vmax, Math.min(vmax, v));
+          m.pv = v; m.pp += v * dt / sp;
+          if ((d > 0 && m.pp > p) || (d < 0 && m.pp < p)) { m.pp = p; m.pv = 0; }
+          m.s1 = m.s2 = m.pp; return m.pp;
+        }
         const d = (p - m.pp) * sp, ad = Math.abs(d), dir = d < 0 ? -1 : 1;
         if (ad < .0004) { m.pp = p; m.pv = 0; }
         else {
@@ -1548,7 +1561,8 @@ window.MIXW = {"v2-descend-w": "889769594493932929119093799998979649393292192922
       if (!css && !q) q = requestAnimationFrame(place); }, { passive: true });
   })();
   window.LOCK = (list) => {
-    if (/[?&]snap=0\b/.test(location.search)) return;
+    /* round 11: off by default, as on Climate Home Solutions (the browser's own scrolling, no points); ?scroll=r10 or ?snap=1 brings it back */
+    if (/[?&]snap=0\b/.test(location.search) || !/[?&](scroll=r10|snap=1)\b/.test(location.search)) return;
     const H = document.documentElement, mk = (cls, stop) => { const e = document.createElement('i'); e.className = cls; e.setAttribute('aria-hidden', 'true');
       e.style.cssText = 'position:absolute;left:0;width:1px;height:1px;pointer-events:none;scroll-snap-align:start' + (stop ? ';scroll-snap-stop:always' : ''); document.body.appendChild(e); return e; };
     let P = [], R = [], pool = [], cov = [], last = '', SLOW = {};
