@@ -2368,7 +2368,7 @@ function crossfade(units, u, rise = 26) {
 })();
 
 /* ---------- round 13: three versions of the season section (?sv=1|2|3); without ?sv the round 5 frosted pane stays ---------- */
-const SV = (location.search.match(/[?&]sv=([123])\b/) || [])[1];
+const SV = ((location.search.match(/[?&]sv=([0123])\b/) || [])[1] || '2').replace('0', '');   /* Bobby picked version 2 (Dec 13); ?sv=1|3 the others, ?sv=0 the old frosted card */
 if (SV) H_.dataset.sv = SV;
 (() => {
   const sec = $('#season'); if (!sec || !SV) return;
