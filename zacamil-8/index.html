@@ -1224,6 +1224,78 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
   @keyframes srail{from{transform:translateY(0)}to{transform:translateY(74px)}}
 }
 @media (max-width:767px){.srail{right:3px;height:80px;margin-top:-40px}@supports (animation-timeline: scroll()){@keyframes srail{from{transform:translateY(0)}to{transform:translateY(58px)}}}}
+/* ================= round 13: three versions of "Same house · all year" (?sv=1|2|3) ================= */
+.sv{display:none}
+html[data-sv] .spane{display:none}
+html[data-sv="2"] .sv2{display:block}
+.sv1,.sv3{position:absolute;inset:0;z-index:2;display:none;padding:0 48px 56px;color:var(--ink);
+  background:linear-gradient(90deg,rgb(var(--prgb)) 0,rgba(var(--prgb),.94) 30%,rgba(var(--prgb),.55) 46%,rgba(var(--prgb),0) 62%)}
+html[data-sv="1"] .sv1,html[data-sv="3"] .sv3{display:flex;flex-direction:column;justify-content:flex-end}
+.sv .svk{margin:0 0 14px}
+.sv .svh2{font-size:min(96px,10.5vh);line-height:.88;margin:0 0 26px;max-width:9.5em}
+.sv .svh2>span{display:block}
+.sv1>*,.sv3>*{max-width:min(560px,42vw)}
+/* the promises: stacked, each under a hairline, words on the photo's own fade */
+.svl{list-style:none;margin:0 0 26px;padding:0;border-bottom:1px solid rgba(29,47,107,.22)}
+.svl li{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:18px;padding:14px 0 15px;border-top:1px solid rgba(29,47,107,.22)}
+.svl b{font-weight:600;font-size:18px;line-height:1.2;letter-spacing:-.01em}
+.svl span{font-size:16px;line-height:1.35;opacity:.86}
+.svcta{display:flex;gap:10px;margin:0;flex-wrap:wrap}
+/* timed stack-in: reaching the section starts the words coming in on their own, one after another (runs under Reduce Motion too) */
+.sv [data-in]{opacity:0;transform:translateY(16px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0) * 1ms)}
+.season5.in .sv [data-in]{opacity:1;transform:none}
+/* 2: the room turns from winter to summer under the scroll */
+html[data-sv="2"] .season5{height:230vh;height:230svh;overflow:visible}
+.sstage2{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;overflow:clip}
+html[data-sv="2"] .sst{display:block}
+html[data-sv="2"] .sst[data-s=cool]{clip-path:inset(0 0 0 calc(100% - var(--w,0) * 100%))}
+.sv2{position:absolute;inset:0;z-index:2;pointer-events:none}
+.svwipe{position:absolute;top:0;bottom:0;left:calc(100% - var(--w,0) * 100%);width:0}
+.svwipe i{position:absolute;top:0;bottom:0;left:-1px;width:2px;background:rgba(255,255,255,.85);box-shadow:0 0 24px rgba(0,0,0,.18)}
+.svwipe em{position:absolute;top:calc(var(--hdr) + 22px);font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:#fff;padding:7px 10px;border-radius:99px;background:rgba(20,28,60,.42);white-space:nowrap}
+.svwipe .w{right:12px}.svwipe .s{left:12px}
+.svtext{position:absolute;left:0;right:0;bottom:0;padding:120px 48px 48px;color:var(--ink);pointer-events:auto;
+  background:linear-gradient(180deg,rgba(var(--prgb),0) 0,rgba(var(--prgb),.86) 38%,rgb(var(--prgb)) 70%)}
+.svtext .svh2{margin-bottom:22px}
+.svcols{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:760px}
+.svcols .c{border-top:2px solid #D3001F;padding-top:10px}
+.svcols .c.s{border-color:#2E4478}
+.svcols ul{list-style:none;margin:8px 0 0;padding:0}
+.svcols li{font-size:17px;line-height:1.3;padding:6px 0;border-bottom:1px solid rgba(29,47,107,.16)}
+.season5.in .svcols .c[data-in]{opacity:var(--o,1)}
+/* 3: the year at a glance */
+.svyear{margin:0 0 24px}
+.yb{position:relative;display:grid;grid-template-columns:repeat(12,1fr);font:500 11px/1 var(--mono);color:rgba(29,47,107,.62);padding:12px 0 10px;border-top:1px solid rgba(29,47,107,.3)}
+.yb span{text-align:center}
+.yb .now{position:absolute;top:-4px;left:calc((var(--m) + .5) / 12 * 100%);width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--sea)}
+.yb .now:after{content:'Now';position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font:500 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--sea)}
+.yr{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+.yr li{padding:12px 0 13px;border-top:1px solid rgba(29,47,107,.2)}
+.yr li.on b{color:var(--sea)}
+.yr .mono{margin:0 0 5px;font-size:10.5px}
+.yr b{display:block;font-weight:600;font-size:17px;line-height:1.2;letter-spacing:-.01em}
+.yr span{display:block;font-size:14.5px;line-height:1.3;margin-top:3px;opacity:.86}
+.season5.in .yr li[data-in]{opacity:.55}
+.season5.in .yr li.on[data-in]{opacity:1}
+@media (max-width:767px){
+  .sv1,.sv3{padding:0 20px 26px;background:linear-gradient(180deg,rgba(var(--prgb),0) 22%,rgba(var(--prgb),.9) 44%,rgb(var(--prgb)) 58%)}
+  .sv1>*,.sv3>*{max-width:none}
+  .sv .svh2{font-size:min(52px,6.6svh);margin-bottom:16px}
+  .sv .svk{margin-bottom:10px}
+  .svl{margin-bottom:18px}
+  .svl li{grid-template-columns:1fr;gap:3px;padding:10px 0 11px}
+  .svl b{font-size:16.5px}
+  .svl span{font-size:15px}
+  .svtext{padding:90px 20px 26px}
+  .svcols{gap:16px}
+  .svcols li{font-size:15px}
+  .svwipe em{top:calc(var(--hdr) + 14px)}
+  .sv3 .svh2{font-size:min(46px,5.8svh)}
+  .yr{gap:0 14px}
+  .yr b{font-size:15.5px}
+  .yr span{font-size:13.5px}
+  .svyear{margin-bottom:16px}
+}
 </style>
 </head>
 <body>
@@ -1306,6 +1378,43 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
     <p class="mono">[ Same house · all year ]</p>
     <h2 class="disp" id="season-h"><span class="sOut" data-heat="Snow outside." data-cool="Heat outside.">Snow outside.</span><span class="sIn">Just right inside.</span></h2>
     <p class="lede">Whatever the season does outside, Alliance keeps the inside of your home comfortable: the heating in winter, the cooling in summer, one team for both.</p>
+  </div>
+  <!-- round 13 (Bobby: "Give three better variations for this"): ?sv=1 photo fade with stacked promises, ?sv=2 the room turns from
+       winter to summer under the scroll, ?sv=3 the year at a glance. All words from the claim ledger; no glass card. -->
+  <div class="sv sv1" aria-hidden="false">
+    <p class="mono svk"><span data-heat="[ Winter in Bridgeport ]" data-cool="[ Summer in Bridgeport ]">[ Winter in Bridgeport ]</span></p>
+    <h2 class="disp svh2"><span data-heat="Snow outside." data-cool="Heat outside.">Snow outside.</span><span><span data-heat="Warm inside." data-cool="Cool inside.">Warm inside.</span></span></h2>
+    <ol class="svl">
+      <li><b><span data-heat="No heat at night?" data-cool="AC quit on a hot day?">No heat at night?</span></b><span><span data-heat="Call any hour. No-heat emergencies are answered 24/7." data-cool="Same-day appointments, so you are not sweating it out for days.">Call any hour. No-heat emergencies are answered 24/7.</span></span></li>
+      <li><b><span data-heat="Seen the same day" data-cool="Fixed by people who know both">Seen the same day</span></b><span><span data-heat="Same-day appointments, and no-heat calls jump the line." data-cool="The team that keeps your heat going looks after your cooling too.">Same-day appointments, and no-heat calls jump the line.</span></span></li>
+      <li><b>One team, all year</b><span>Heating in winter, cooling in summer, and a maintenance plan with seasonal tune-ups if you want one.</span></li>
+    </ol>
+    <p class="svcta"><a class="pill call" href="tel:+12033359464"><span class="lbl">Call</span></a> <a class="pill book" href="book/"><span class="lbl">Book online</span></a></p>
+  </div>
+  <div class="sv sv2">
+    <div class="svwipe" aria-hidden="true"><i></i><em class="w">Winter</em><em class="s">Summer</em></div>
+    <div class="svtext">
+      <p class="mono svk">[ Same house · all year ]</p>
+      <h2 class="disp svh2">One call.<span>Both seasons.</span></h2>
+      <div class="svcols">
+        <div class="c w"><p class="mono">Winter</p><ul><li>Boilers, furnaces and heat pumps repaired</li><li>No-heat emergencies answered 24/7</li></ul></div>
+        <div class="c s"><p class="mono">Summer</p><ul><li>Central air and ductless mini splits</li><li>Same-day appointments</li></ul></div>
+      </div>
+    </div>
+  </div>
+  <div class="sv sv3">
+    <p class="mono svk">[ Your home, through the year ]</p>
+    <h2 class="disp svh2"><span data-heat="Snow outside." data-cool="Heat outside.">Snow outside.</span><span>Here’s what helps now.</span></h2>
+    <div class="svyear" aria-label="What Alliance does through the year">
+      <div class="yb"><i class="now" style="--m:11"></i><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+      <ol class="yr">
+        <li class="q" data-q="w"><p class="mono">Dec – Feb</p><b>Keep the heat on</b><span>No-heat emergencies answered 24/7.</span></li>
+        <li class="q" data-q="sp"><p class="mono">Mar – May</p><b>Cooling check</b><span>A tune-up before the first hot week.</span></li>
+        <li class="q" data-q="su"><p class="mono">Jun – Aug</p><b>Stay cool</b><span>AC and mini split repairs, same-day appointments.</span></li>
+        <li class="q" data-q="f"><p class="mono">Sep – Nov</p><b>Heating tune-up</b><span>60–90 minutes, no sales pitch.</span></li>
+      </ol>
+    </div>
+    <p class="svcta"><a class="pill book" href="book/"><span class="lbl"><span data-heat="Book a heating visit" data-cool="Book a cooling visit">Book a heating visit</span></span></a></p>
   </div>
 </section>
 
@@ -2256,6 +2365,39 @@ function crossfade(units, u, rise = 26) {
     const span = sec.offsetHeight - st.offsetHeight, top = sec.getBoundingClientRect().top + scrollY + span * (i + 1) / S;
     scrollTo({ top, behavior: 'smooth' });
   }));
+})();
+
+/* ---------- round 13: three versions of the season section (?sv=1|2|3); without ?sv the round 5 frosted pane stays ---------- */
+const SV = (location.search.match(/[?&]sv=([123])\b/) || [])[1];
+if (SV) H_.dataset.sv = SV;
+(() => {
+  const sec = $('#season'); if (!sec || !SV) return;
+  const box = sec.querySelector('.sv' + SV); if (!box) return;
+  /* timed stack-in: each piece gets its turn; reaching 40% of the section starts it, leaving the section entirely resets it */
+  const parts = SV === '2' ? $$('.svk, .svh2, .svcols .c', box) : $$('.svk, .svh2, .svl li, .yb, .yr li, .svcta', box);
+  parts.forEach((el, i) => { el.setAttribute('data-in', ''); el.style.setProperty('--d', String(i * 170)); });
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.intersectionRatio >= (SV === '2' ? .2 : .4)) sec.classList.add('in'); else if (!e.isIntersecting) sec.classList.remove('in'); }), { threshold: [0, .2, .4] });
+  io.observe(sec);
+  if (SV === '3') {
+    const m = new Date().getMonth(), q = m === 11 || m < 2 ? 'w' : m < 5 ? 'sp' : m < 8 ? 'su' : 'f';
+    const now = box.querySelector('.now'); if (now) now.style.setProperty('--m', String(m));
+    $$('.yr li', box).forEach((li) => li.classList.toggle('on', li.dataset.q === q));
+  }
+  if (SV === '2') {
+    /* one sticky stage: the winter room, the summer room uncovered from the right as you scroll, a white seam carrying the two names */
+    const st = document.createElement('div'); st.className = 'sstage2';
+    while (sec.firstChild) st.appendChild(sec.firstChild);
+    sec.appendChild(st);
+    const cw = box.querySelector('.c.w'), cs = box.querySelector('.c.s');
+    const ss = (x) => x * x * (3 - 2 * x);
+    MO.push({ sec, st, update(p) {
+      const w = ss(Math.min(1, Math.max(0, (p - .12) / .7)));
+      sec.style.setProperty('--w', w.toFixed(4));
+      if (cw) cw.style.setProperty('--o', (1 - w * .55).toFixed(3));
+      if (cs) cs.style.setProperty('--o', (.45 + w * .55).toFixed(3));
+    } });
+  }
 })();
 
 /* ---------- Outside changes, inside stays right: one full-frame photograph of the room in the season shown (no film, no

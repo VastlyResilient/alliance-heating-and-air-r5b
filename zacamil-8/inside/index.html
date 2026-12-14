@@ -1224,6 +1224,78 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
   @keyframes srail{from{transform:translateY(0)}to{transform:translateY(74px)}}
 }
 @media (max-width:767px){.srail{right:3px;height:80px;margin-top:-40px}@supports (animation-timeline: scroll()){@keyframes srail{from{transform:translateY(0)}to{transform:translateY(58px)}}}}
+/* ================= round 13: three versions of "Same house · all year" (?sv=1|2|3) ================= */
+.sv{display:none}
+html[data-sv] .spane{display:none}
+html[data-sv="2"] .sv2{display:block}
+.sv1,.sv3{position:absolute;inset:0;z-index:2;display:none;padding:0 48px 56px;color:var(--ink);
+  background:linear-gradient(90deg,rgb(var(--prgb)) 0,rgba(var(--prgb),.94) 30%,rgba(var(--prgb),.55) 46%,rgba(var(--prgb),0) 62%)}
+html[data-sv="1"] .sv1,html[data-sv="3"] .sv3{display:flex;flex-direction:column;justify-content:flex-end}
+.sv .svk{margin:0 0 14px}
+.sv .svh2{font-size:min(96px,10.5vh);line-height:.88;margin:0 0 26px;max-width:9.5em}
+.sv .svh2>span{display:block}
+.sv1>*,.sv3>*{max-width:min(560px,42vw)}
+/* the promises: stacked, each under a hairline, words on the photo's own fade */
+.svl{list-style:none;margin:0 0 26px;padding:0;border-bottom:1px solid rgba(29,47,107,.22)}
+.svl li{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:18px;padding:14px 0 15px;border-top:1px solid rgba(29,47,107,.22)}
+.svl b{font-weight:600;font-size:18px;line-height:1.2;letter-spacing:-.01em}
+.svl span{font-size:16px;line-height:1.35;opacity:.86}
+.svcta{display:flex;gap:10px;margin:0;flex-wrap:wrap}
+/* timed stack-in: reaching the section starts the words coming in on their own, one after another (runs under Reduce Motion too) */
+.sv [data-in]{opacity:0;transform:translateY(16px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:calc(var(--d,0) * 1ms)}
+.season5.in .sv [data-in]{opacity:1;transform:none}
+/* 2: the room turns from winter to summer under the scroll */
+html[data-sv="2"] .season5{height:230vh;height:230svh;overflow:visible}
+.sstage2{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;overflow:clip}
+html[data-sv="2"] .sst{display:block}
+html[data-sv="2"] .sst[data-s=cool]{clip-path:inset(0 0 0 calc(100% - var(--w,0) * 100%))}
+.sv2{position:absolute;inset:0;z-index:2;pointer-events:none}
+.svwipe{position:absolute;top:0;bottom:0;left:calc(100% - var(--w,0) * 100%);width:0}
+.svwipe i{position:absolute;top:0;bottom:0;left:-1px;width:2px;background:rgba(255,255,255,.85);box-shadow:0 0 24px rgba(0,0,0,.18)}
+.svwipe em{position:absolute;top:calc(var(--hdr) + 22px);font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:#fff;padding:7px 10px;border-radius:99px;background:rgba(20,28,60,.42);white-space:nowrap}
+.svwipe .w{right:12px}.svwipe .s{left:12px}
+.svtext{position:absolute;left:0;right:0;bottom:0;padding:120px 48px 48px;color:var(--ink);pointer-events:auto;
+  background:linear-gradient(180deg,rgba(var(--prgb),0) 0,rgba(var(--prgb),.86) 38%,rgb(var(--prgb)) 70%)}
+.svtext .svh2{margin-bottom:22px}
+.svcols{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:760px}
+.svcols .c{border-top:2px solid #D3001F;padding-top:10px}
+.svcols .c.s{border-color:#2E4478}
+.svcols ul{list-style:none;margin:8px 0 0;padding:0}
+.svcols li{font-size:17px;line-height:1.3;padding:6px 0;border-bottom:1px solid rgba(29,47,107,.16)}
+.season5.in .svcols .c[data-in]{opacity:var(--o,1)}
+/* 3: the year at a glance */
+.svyear{margin:0 0 24px}
+.yb{position:relative;display:grid;grid-template-columns:repeat(12,1fr);font:500 11px/1 var(--mono);color:rgba(29,47,107,.62);padding:12px 0 10px;border-top:1px solid rgba(29,47,107,.3)}
+.yb span{text-align:center}
+.yb .now{position:absolute;top:-4px;left:calc((var(--m) + .5) / 12 * 100%);width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--sea)}
+.yb .now:after{content:'Now';position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font:500 10px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--sea)}
+.yr{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+.yr li{padding:12px 0 13px;border-top:1px solid rgba(29,47,107,.2)}
+.yr li.on b{color:var(--sea)}
+.yr .mono{margin:0 0 5px;font-size:10.5px}
+.yr b{display:block;font-weight:600;font-size:17px;line-height:1.2;letter-spacing:-.01em}
+.yr span{display:block;font-size:14.5px;line-height:1.3;margin-top:3px;opacity:.86}
+.season5.in .yr li[data-in]{opacity:.55}
+.season5.in .yr li.on[data-in]{opacity:1}
+@media (max-width:767px){
+  .sv1,.sv3{padding:0 20px 26px;background:linear-gradient(180deg,rgba(var(--prgb),0) 22%,rgba(var(--prgb),.9) 44%,rgb(var(--prgb)) 58%)}
+  .sv1>*,.sv3>*{max-width:none}
+  .sv .svh2{font-size:min(52px,6.6svh);margin-bottom:16px}
+  .sv .svk{margin-bottom:10px}
+  .svl{margin-bottom:18px}
+  .svl li{grid-template-columns:1fr;gap:3px;padding:10px 0 11px}
+  .svl b{font-size:16.5px}
+  .svl span{font-size:15px}
+  .svtext{padding:90px 20px 26px}
+  .svcols{gap:16px}
+  .svcols li{font-size:15px}
+  .svwipe em{top:calc(var(--hdr) + 14px)}
+  .sv3 .svh2{font-size:min(46px,5.8svh)}
+  .yr{gap:0 14px}
+  .yr b{font-size:15.5px}
+  .yr span{font-size:13.5px}
+  .svyear{margin-bottom:16px}
+}
 
 /* ================= inside/ round 5: What our technicians look at ================= */
 .inhead5{padding:calc(var(--hdr) + 90px) 30px 100px;background:linear-gradient(rgba(29,47,107,.055) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(29,47,107,.055) 1px,transparent 1px) 0 0/56px 56px,var(--paper)}
