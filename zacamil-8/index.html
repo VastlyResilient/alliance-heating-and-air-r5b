@@ -1463,6 +1463,25 @@ window.FL = window.FL || (() => {
   const chromium = !!window.chrome || /Chrome\//.test(navigator.userAgent);
   const fullHD = () => !coarse && !slow && !noHD && chromium && innerWidth > innerHeight;
   const CONC = coarse ? 8 : 10, HDCONC = 4, KEEP_HD = 6, REST_MS = 120;
+  /* round 12 (Alliance, Bobby's iPhone: "unresponsive at times, and the site switches back up automatically"). Measured in WebKit: holding
+     every fetched frame as a picture took the page to 2.5-3.6 GB while scrolling down it; an iPhone reloads a tab well before that, which
+     puts the visitor back at the top. LEAN (phones; ?lean=1 forces it, ?lean=0 turns it off): each frame is kept as its small file (the
+     WebP bytes) and only the frames within WIN of the playhead are pictures; the rest are let go and remade from their bytes when the
+     playhead comes back, a few milliseconds each, a few frames ahead of it. */
+  const LEAN = /[?&]lean=1\b/.test(location.search) || (coarse && !/[?&]lean=0\b/.test(location.search)), WIN = 12;
+  function mat(S, i) {
+    if (S.dead || S.frames[i] || S.mk.has(i) || !S.blobs[i]) return; S.mk.add(i);
+    const im = new Image(); im.decoding = 'async'; im._fl = [S.sd.split('/').slice(-2, -1)[0], i]; const u = URL.createObjectURL(S.blobs[i]);
+    const end = () => { URL.revokeObjectURL(u); S.mk.delete(i); im.onload = im.onerror = null; };
+    im.onerror = end;
+    im.onload = () => { end(); if (S.dead || Math.abs(i - S.focus) > WIN + 8) { im.src = ''; return; }
+      const put = () => { if (S.dead || S.frames[i]) return; S.frames[i] = im; if (S.on) S.on(i, false); };
+      if (Math.abs(i - S.focus) <= 8 && im.decode) im.decode().catch(() => {}).then(put); else put(); };
+    im.src = u; }
+  function win(S, x) {
+    if (!LEAN || S.dead) return; const c = Math.round(x); if (S.wc != null && Math.abs(c - S.wc) < 3) return; S.wc = c;
+    for (let d = 0; d <= WIN; d++) { mat(S, c + d); if (d) mat(S, c - d); }
+    for (let j = 0; j < S.n; j++) { const im = S.frames[j]; if (im && S.blobs[j] && Math.abs(j - c) > WIN + 6) { S.frames[j] = undefined; S.warm.delete(j); im.src = ''; } } }
   const live = []; let act = 0, hdAct = 0, uid = 0, rq = 0, rt = 0, lastRank = 0, tickT = 0, tickN = 0, pq = 0; const PER_FRAME = 3;
   const pad = (i) => String(i).padStart(3, '0');
   const order = (n) => { const seen = new Set(), P = [], add = (a, i) => { if (i >= 0 && i < n && !seen.has(i)) { seen.add(i); a.push(i); } };
@@ -1493,7 +1512,10 @@ window.FL = window.FL || (() => {
     S.fly.set(im, () => { if (ctl) ctl.abort(); im.onload = im.onerror = null; fin(false); });
     im.onload = () => fin(true); im.onerror = () => fin(false);
     fetch((hd ? S.hd : S.sd) + pad(i) + '.webp', ctl ? { signal: ctl.signal } : {}).then((r) => (r.ok ? r.blob() : Promise.reject(r.status)))
-      .then((b) => { if (done) return; url = URL.createObjectURL(b); im.src = url; }).catch(() => fin(false));
+      .then((b) => { if (done) return;
+        if (LEAN && !hd) { done = true; act--; S.fly.delete(im); S.left--; if (S.dead) { pump(); return; } S.blobs[i] = b; S.loaded++;
+          if (Math.abs(i - S.focus) <= WIN || S.loaded <= 2) mat(S, i); pump(); return; }
+        url = URL.createObjectURL(b); im.src = url; }).catch(() => fin(false));
   }
   function pump() {
     /* at most PER_FRAME new requests per screen refresh: frames coming back from the browser's cache all at once would otherwise
@@ -1514,12 +1536,12 @@ window.FL = window.FL || (() => {
   addEventListener('resize', kick);
   function seq(o) {
     const n = o.n | 0, S = { id: ++uid, el: o.el, rank: o.rank, n, sd: o.sd, hd: (slow || noHD) ? null : (o.hd || null), on: o.on, frames: new Array(n), loaded: 0, hdn: 0, hdFull: false, full: false,
-      hdf: new Map(), asked: new Set(), focus: o.focus || 0, P: order(n), HP: null, left: n, only: o.only || null, fly: new Map(), dead: false, sc: 99, still: false, tx: null, tt: 0, idle: 1, timer: 0, warm: new Set(), pin: new Set((o.pin || []).filter((j) => j >= 0 && j < n)), pinIm: new Map(), pinned: false };
+      hdf: new Map(), asked: new Set(), focus: o.focus || 0, P: order(n), HP: null, left: n, only: o.only || null, fly: new Map(), dead: false, sc: 99, still: false, tx: null, tt: 0, idle: 1, timer: 0, warm: new Set(), pin: new Set((o.pin || []).filter((j) => j >= 0 && j < n)), pinIm: new Map(), pinned: false, blobs: new Array(n), mk: new Set(), wc: null };
     /* a film that only ever shows part of itself (the season switch plays frames 20-50) fetches only that part */
     if (S.only) { S.P = S.P.map((p) => p.filter((i) => i >= S.only[0] && i <= S.only[1])); S.left = S.P.reduce((t, p) => t + p.length, 0); }
     const rest = (i, both) => { if (!S.hd || S.dead) return; for (const j of both ? [i, i + 1] : [i]) { if (j < 0 || j >= n || S.asked.has(j)) continue; S.asked.add(j); get(S, j, true); } };
     /* call in draw with the playhead position (frames, may be fractional) and whether two frames are being blended */
-    S.touch = (x, both) => { if (x === S.tx) return; const dir = S.tx == null || x >= S.tx ? 1 : -1, i0 = Math.round(x), jump = S.tx == null ? 1 : Math.min(12, Math.max(1, Math.round(Math.abs(x - S.tx)))); S.tx = x; S.tt = performance.now(); S.focus = x; S.still = false; clearTimeout(S.timer);
+    S.touch = (x, both) => { if (x === S.tx) return; const dir = S.tx == null || x >= S.tx ? 1 : -1, i0 = Math.round(x), jump = S.tx == null ? 1 : Math.min(12, Math.max(1, Math.round(Math.abs(x - S.tx)))); S.tx = x; S.tt = performance.now(); S.focus = x; S.still = false; clearTimeout(S.timer); win(S, x);
       /* decode the next few motion frames ahead of the playhead, off the main thread: Safari otherwise decodes a frame as it is drawn (about 8 ms each once its cache has been cleared) */
       /* when the playhead is covering several frames a refresh (a film re-timed to hurry through a stretch, a hard flick with no ease), warm the frames it will actually land on, not only the next six */
       for (let k = 1; k <= 6; k++) for (const j of jump > 1 ? [i0 + dir * k, i0 + dir * k * jump] : [i0 + dir * k]) { const im = S.frames[j]; if (im && im.decode && !S.warm.has(j)) { S.warm.add(j); im.decode().catch(() => {}); } }
@@ -1528,7 +1550,7 @@ window.FL = window.FL || (() => {
     /* the sharp frame to draw for i right now, or null: only at rest, or when the whole sharp set is in */
     S.pick = (i) => ((S.still || S.hdFull) && S.hdf.get(i)) || null;
     S.kill = () => { if (S.dead) return; S.dead = true; if (window.__flog) window.__flog.push([performance.now(), 'kill', S.sd.split('/').slice(-2, -1)[0] + ' ' + S.loaded]); clearTimeout(S.timer); for (const [, stop] of [...S.fly]) stop();
-      const k = live.indexOf(S); if (k >= 0) live.splice(k, 1); S.hdf.clear(); pump(); };
+      const k = live.indexOf(S); if (k >= 0) live.splice(k, 1); S.hdf.clear(); if (LEAN) { S.blobs = []; for (let j = 0; j < S.n; j++) if (S.frames[j]) { S.frames[j].src = ''; S.frames[j] = undefined; } } pump(); };
     live.push(S); kick(); if (window.__flog) window.__flog.push([performance.now(), 'seq', S.sd.split('/').slice(-2, -1)[0]]); return S;
   }
   return { seq, kick, live, get busy() { return act + hdAct; } };
@@ -1808,7 +1830,7 @@ window.MIXW = {"v2-descend-w": "889769594493932929119093799998979649393292192922
       else { this.lt = 0; if (this.vf) this.q = requestAnimationFrame((t2) => { this.q = 0; this.step(t2); }); }   /* a few more refreshes after arriving: the mix settles onto the one frame, then nothing draws */
     }
     size() {
-      const W = this.el.clientWidth, H = this.el.clientHeight, dpr = Math.min(devicePixelRatio || 1, 3, 2560 / Math.max(W, H, 1));
+      const W = this.el.clientWidth, H = this.el.clientHeight, dpr = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 2 : 3, 2560 / Math.max(W, H, 1));
       const cw = Math.max(1, Math.round(W * dpr)), ch = Math.max(1, Math.round(H * dpr));
       if (cw !== this.can.width || ch !== this.can.height) { this.can.width = cw; this.can.height = ch; this.key = ''; }
     }
@@ -1885,8 +1907,13 @@ window.MIXW = {"v2-descend-w": "889769594493932929119093799998979649393292192922
       if (!this.can.classList.contains('ready')) this.can.classList.add('ready');
     }
   }
-  const nearIO = new IntersectionObserver((es) => es.forEach((e) => { const f = byEl.get(e.target); if (!f || !e.isIntersecting) return; f.near = true; if (!f.manual || f.armed) f.load(); }), { rootMargin: '500% 0px 500% 0px' });
-  const farIO = new IntersectionObserver((es) => es.forEach((e) => { const f = byEl.get(e.target); if (!f || e.isIntersecting || f.el.closest('#sflash')) return; f.near = false; f.armed = false; f.unload(); }), { rootMargin: '900% 0px 900% 0px' });
+  /* round 12 (Bobby on his iPhone: "unresponsive at times, and the site switches back up automatically"). Measured: scrolling down
+     the page held up to ~700 film frames at once (720x1280 each, up to 2.6 GB once drawn). iPhone Safari reloads a tab that uses too much
+     memory, which puts the visitor back at the top, and memory pressure before that stalls the scroll. On phones a film now loads
+     3 screens ahead and drops its frames once it is 3.6 screens away, and canvases are drawn at most 2x (the frames are 720 wide). */
+  const PHONE = matchMedia('(pointer: coarse)').matches;
+  const nearIO = new IntersectionObserver((es) => es.forEach((e) => { const f = byEl.get(e.target); if (!f || !e.isIntersecting) return; f.near = true; if (!f.manual || f.armed) f.load(); }), { rootMargin: PHONE ? '300% 0px 300% 0px' : '500% 0px 500% 0px' });
+  const farIO = new IntersectionObserver((es) => es.forEach((e) => { const f = byEl.get(e.target); if (!f || e.isIntersecting || f.el.closest('#sflash')) return; f.near = false; f.armed = false; f.unload(); }), { rootMargin: PHONE ? '360% 0px 360% 0px' : '900% 0px 900% 0px' });
   let lastPort = portrait();
   addEventListener('resize', () => {
     const p = portrait();
